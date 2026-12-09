@@ -23,3 +23,7 @@ pnpm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# Test coverage and local uploads
+coverage/
+backend/storage/

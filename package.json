@@ -1,0 +1,42 @@
+{
+  "name": "careconnect",
+  "private": true,
+  "type": "module",
+  "description": "CareConnect: a platform connecting care seekers with verified care providers.",
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "vite": "^7.3.8"
+  },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm:dev -w @careconnect/backend\" \"npm:dev -w @careconnect/frontend\"",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint . --max-warnings=0",
+    "cycles": "madge --circular --extensions js,jsx shared/src backend/src frontend/src",
+    "check": "npm run lint && npm run cycles && npm run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "npm run db:migrate -w @careconnect/backend",
+    "db:rollback": "npm run db:rollback -w @careconnect/backend",
+    "db:seed": "npm run db:seed -w @careconnect/backend"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "madge": "^8.0.0",
+    "prettier": "^3.10.2",
+    "vitest": "^5.1.2"
+  }
+}
