@@ -5,3 +5,5 @@ export { originCheck } from './originCheck.js';
 export { requestId } from './requestId.js';
 export { corsAllowlist, securityHeaders } from './security.js';
 export { validate } from './validate.js';
+export { consumeLimit, rateLimit } from './rateLimit.js';
+export { upload } from './upload.js';

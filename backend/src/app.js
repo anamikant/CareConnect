@@ -10,6 +10,7 @@ import {
   securityHeaders,
 } from './core/middleware/index.js';
 import { apiRouter, mountApiRoutes } from './routes/api.js';
+import { signedFilesRouter } from './routes/files.js';
 import { healthRouter } from './routes/health.js';
 
 /**
@@ -20,6 +21,8 @@ import { healthRouter } from './routes/health.js';
  * @param {import('knex').Knex} deps.db
  * @param {import('pino').Logger} deps.logger
  * @param {ReturnType<typeof import('./events/eventBus.js').createEventBus>} [deps.eventBus]
+ * @param {object} [deps.mailer] Infrastructure adapters from `infra/index.js` (`mailer`, `storage`,
+ *   `cache`, `pubsub`, `face`, `geocoder`) are passed as top-level deps.
  * @param {(router: import('express').Router, deps: object) => void} [deps.mountRoutes]
  *   Registers the `/api/v1` routers; tests pass their own.
  */
@@ -39,6 +42,7 @@ export function createApp(deps) {
   app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
 
   app.use(healthRouter(deps));
+  if (deps.storage?.driver === 'local') app.use(API_PREFIX, signedFilesRouter(deps));
   app.use(API_PREFIX, apiRouter(deps, mountRoutes));
 
   app.use(notFound());
