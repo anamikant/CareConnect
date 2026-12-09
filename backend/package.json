@@ -1,0 +1,26 @@
+{
+  "name": "@careconnect/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CareConnect REST API (Express 5, MySQL 8.4 via Knex).",
+  "main": "./src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "db:migrate": "knex --knexfile knexfile.js migrate:latest",
+    "db:rollback": "knex --knexfile knexfile.js migrate:rollback",
+    "db:seed": "knex --knexfile knexfile.js seed:run",
+    "db:make": "knex --knexfile knexfile.js migrate:make"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "knex": "^3.3.0",
+    "mysql2": "^3.26.4"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}
