@@ -2,6 +2,10 @@ import { purgeExpiredJob } from './jobs/purgeExpired.js';
 import { createAdminsModule } from './modules/admins/index.js';
 import { createAuditModule } from './modules/audit/index.js';
 import { createAuthModule } from './modules/auth/index.js';
+import { createFilesModule } from './modules/files/index.js';
+import { createGeoModule } from './modules/geo/index.js';
+import { createProviderProfilesModule } from './modules/providerProfiles/index.js';
+import { createSeekerProfilesModule } from './modules/seekerProfiles/index.js';
 import { createUsersModule } from './modules/users/index.js';
 
 /**
@@ -28,8 +32,37 @@ export function createContainer(deps) {
   );
   const { guards } = auth;
 
-  const modules = { users, audit, auth, admins };
-  const routers = [auth.createRouter(), users.createRouter(guards), admins.createRouter(guards)];
+  const files = createFilesModule(deps);
+  const geo = createGeoModule(deps);
+  const profileDeps = { ...deps, users: users.service, files: files.service, geo: geo.service };
+  const seekerProfiles = createSeekerProfilesModule(profileDeps);
+  const providerProfiles = createProviderProfilesModule(profileDeps);
+  files.registerPhotoTarget('seeker', (userId, key) =>
+    seekerProfiles.service.setPhoto(userId, key),
+  );
+  files.registerPhotoTarget('provider', (userId, key) =>
+    providerProfiles.service.setPhoto(userId, key),
+  );
+
+  const modules = {
+    users,
+    audit,
+    auth,
+    admins,
+    files,
+    geo,
+    seekerProfiles,
+    providerProfiles,
+  };
+  const routers = [
+    auth.createRouter(),
+    users.createRouter(guards),
+    admins.createRouter(guards),
+    files.createRouter(guards),
+    geo.createRouter(guards),
+    seekerProfiles.createRouter(guards),
+    providerProfiles.createRouter(guards),
+  ];
 
   const purgeSteps = [...auth.purgeSteps];
   if (deps.scheduler && !deps.scheduler.jobNames().includes('purgeExpired')) {

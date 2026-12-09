@@ -47,6 +47,26 @@ const origins = z
     return list;
   });
 
+/** "minLat,minLng,maxLat,maxLng" → object (defaults to India's bounding box). */
+const bounds = z
+  .string()
+  .default('6.4,68.1,37.6,97.4')
+  .transform((value, ctx) => {
+    const parts = value.split(',').map((item) => Number(item.trim()));
+    const [minLat, minLng, maxLat, maxLng] = parts;
+    const valid =
+      parts.length === 4 &&
+      parts.every(Number.isFinite) &&
+      minLat < maxLat &&
+      minLng < maxLng &&
+      minLat >= -90 &&
+      maxLat <= 90 &&
+      minLng >= -180 &&
+      maxLng <= 180;
+    if (!valid) ctx.addIssue({ code: 'custom', message: 'use "minLat,minLng,maxLat,maxLng"' });
+    return { minLat, minLng, maxLat, maxLng };
+  });
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: int(5000, { min: 1, max: 65535 }),
@@ -91,6 +111,7 @@ const schema = z.object({
   FACE_MATCH_DRIVER: z.enum(['none', 'rekognition']).default('none'),
   GEOCODING_DRIVER: z.enum(['none', 'google']).default('none'),
   GOOGLE_MAPS_SERVER_KEY: optionalString,
+  GEO_BOUNDS: bounds,
 
   CARE_REQUEST_TTL_HOURS: int(24, { min: 1, max: 24 * 14 }),
   MAX_OPEN_REQUESTS_PER_SEEKER: int(10, { min: 1, max: 1000 }),
@@ -169,6 +190,7 @@ function toConfig(env) {
     cache: { driver: env.CACHE_DRIVER, redisUrl: env.REDIS_URL },
     faceMatch: { driver: env.FACE_MATCH_DRIVER },
     geocoding: { driver: env.GEOCODING_DRIVER, googleServerKey: env.GOOGLE_MAPS_SERVER_KEY },
+    geoBounds: env.GEO_BOUNDS,
     rules: {
       careRequestTtlHours: env.CARE_REQUEST_TTL_HOURS,
       maxOpenRequestsPerSeeker: env.MAX_OPEN_REQUESTS_PER_SEEKER,
