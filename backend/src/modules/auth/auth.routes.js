@@ -32,8 +32,8 @@ export function createAuthRouter({ service, guards, users, env, cache, loadPermi
   });
 
   router.post('/auth/register/verify', limited, body(registerVerifySchema), async (req, res) => {
-    const { email, code } = req.valid.body;
-    return ok(res, await service.registerVerify(email, code));
+    const { email, code, purpose } = req.valid.body;
+    return ok(res, await service.registerVerify(email, code, purpose));
   });
 
   router.post(

@@ -1,4 +1,6 @@
 import { purgeExpiredJob } from './jobs/purgeExpired.js';
+import { createAdminsModule } from './modules/admins/index.js';
+import { createAuditModule } from './modules/audit/index.js';
 import { createAuthModule } from './modules/auth/index.js';
 import { createUsersModule } from './modules/users/index.js';
 
@@ -12,11 +14,22 @@ import { createUsersModule } from './modules/users/index.js';
  */
 export function createContainer(deps) {
   const users = createUsersModule(deps);
+  const audit = createAuditModule(deps);
   const auth = createAuthModule({ ...deps, users: users.service });
+  const admins = createAdminsModule({
+    ...deps,
+    users: users.service,
+    audit: audit.service,
+    otp: auth.otp,
+  });
+  auth.setPermissionLoader((userId) => admins.service.getPermissions(userId));
+  auth.service.registerCompleteHandler('admin_invite', (input) =>
+    admins.service.completeInvite(input),
+  );
   const { guards } = auth;
 
-  const modules = { users, auth };
-  const routers = [auth.createRouter(), users.createRouter(guards)];
+  const modules = { users, audit, auth, admins };
+  const routers = [auth.createRouter(), users.createRouter(guards), admins.createRouter(guards)];
 
   const purgeSteps = [...auth.purgeSteps];
   if (deps.scheduler && !deps.scheduler.jobNames().includes('purgeExpired')) {

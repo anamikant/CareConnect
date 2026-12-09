@@ -7,3 +7,4 @@ export { corsAllowlist, securityHeaders } from './security.js';
 export { validate } from './validate.js';
 export { consumeLimit, rateLimit } from './rateLimit.js';
 export { upload } from './upload.js';
+export { requirePermission, requireRole } from './authorize.js';
