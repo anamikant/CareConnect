@@ -1,0 +1,21 @@
+{
+  "name": "@careconnect/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zod schemas, enums, permissions and event names shared by the CareConnect backend and frontend.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./enums": "./src/enums.js",
+    "./events": "./src/events.js",
+    "./permissions": "./src/permissions.js",
+    "./schemas/*": "./src/schemas/*.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
