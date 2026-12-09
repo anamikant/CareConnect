@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import { API_PREFIX, JSON_BODY_LIMIT } from './config/constants.js';
 import {
@@ -40,6 +41,7 @@ export function createApp(deps) {
   app.use(corsAllowlist(env.corsOrigins));
   app.use(originCheck(env.corsOrigins));
   app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
+  app.use(cookieParser());
 
   app.use(healthRouter(deps));
   if (deps.storage?.driver === 'local') app.use(API_PREFIX, signedFilesRouter(deps));

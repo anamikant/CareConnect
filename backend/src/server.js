@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { createApp } from './app.js';
+import { createContainer } from './container.js';
 import { SHUTDOWN_TIMEOUT_MS } from './config/constants.js';
 import { loadEnv } from './config/env.js';
 import { createDb } from './db/knex.js';
@@ -24,9 +25,12 @@ const db = createDb(env.db);
 const infra = await createInfra(env, { logger });
 const eventBus = createEventBus({ logger });
 const scheduler = createScheduler({ db, logger });
-// Jobs are registered here as their modules land (purgeExpired in T1.1, and so on).
 
-const app = createApp({ env, db, logger, eventBus, scheduler, ...infra });
+const { close: _closeInfra, ...adapters } = infra;
+const deps = { env, db, logger, eventBus, scheduler, ...adapters };
+// The container builds the modules and registers their listeners and jobs.
+const container = createContainer(deps);
+const app = createApp({ ...deps, container });
 const server = app.listen(env.port, () => {
   logger.info({ port: env.port, env: env.nodeEnv }, 'CareConnect API listening');
   scheduler.start();

@@ -71,6 +71,9 @@ const schema = z.object({
   OTP_PEPPER: secret,
   FILE_URL_SECRET: secret,
   COOKIE_DOMAIN: optionalString,
+  BCRYPT_ROUNDS: int(12, { min: 4, max: 15 }),
+  RATE_LIMIT_AUTH_PER_MIN: int(10, { min: 1, max: 100_000 }),
+  RATE_LIMIT_API_PER_MIN: int(300, { min: 1, max: 100_000 }),
 
   MAIL_DRIVER: z.enum(['console', 'smtp', 'ses']).default('console'),
   SMTP_HOST: z.string().trim().default('127.0.0.1'),
@@ -101,6 +104,13 @@ const withDriverRules = schema.superRefine((env, ctx) => {
   const need = (condition, key, message) => {
     if (condition && !env[key]) ctx.addIssue({ code: 'custom', path: [key], message });
   };
+  if (env.NODE_ENV === 'production' && env.BCRYPT_ROUNDS < 12) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['BCRYPT_ROUNDS'],
+      message: 'must be at least 12 in production',
+    });
+  }
   need(env.STORAGE_DRIVER === 's3', 'S3_BUCKET', 'is required when STORAGE_DRIVER=s3');
   need(
     env.GEOCODING_DRIVER === 'google',
@@ -137,6 +147,11 @@ function toConfig(env) {
       registrationTokenSecret: env.REGISTRATION_TOKEN_SECRET,
       otpPepper: env.OTP_PEPPER,
       cookieDomain: env.COOKIE_DOMAIN,
+      bcryptRounds: env.BCRYPT_ROUNDS,
+    },
+    rateLimits: {
+      authPerMinute: env.RATE_LIMIT_AUTH_PER_MIN,
+      apiPerMinute: env.RATE_LIMIT_API_PER_MIN,
     },
     mail: {
       driver: env.MAIL_DRIVER,

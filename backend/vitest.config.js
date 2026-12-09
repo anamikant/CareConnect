@@ -25,6 +25,11 @@ const testEnv = {
   NODE_ENV: 'test',
   LOCAL_STORAGE_DIR: path.join(os.tmpdir(), 'careconnect-test-storage'),
   LOG_LEVEL: 'silent',
+  // Fast hashing and generous limits in tests; rate-limit tests override these.
+  BCRYPT_ROUNDS: '4',
+  RATE_LIMIT_AUTH_PER_MIN: '100000',
+  RATE_LIMIT_API_PER_MIN: '100000',
+  MAIL_DRIVER: 'console',
   CORS_ORIGINS: 'http://localhost:5173',
 };
 
