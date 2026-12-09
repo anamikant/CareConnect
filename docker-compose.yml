@@ -1,0 +1,64 @@
+# Local development infrastructure for CareConnect.
+#   docker compose up -d                  -> MySQL 8.4 + Mailpit
+#   docker compose --profile scale up -d  -> also Redis (host port 6380)
+# Every credential below is a development default; override it in a root .env file.
+
+name: careconnect
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: careconnect-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_password}
+      CC_DATABASES: careconnect careconnect_test
+      CC_APP_USER: ${DB_USER:-careconnect_app}
+      CC_APP_PASSWORD: ${DB_PASSWORD:-app_dev_password}
+      CC_MIGRATION_USER: ${DB_MIGRATION_USER:-careconnect_migrator}
+      CC_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:-migrator_dev_password}
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP ping: it only succeeds once the init scripts have finished and the real server is up.
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: careconnect-mailpit
+    restart: unless-stopped
+    ports:
+      - '1025:1025' # SMTP
+      - '8025:8025' # Web UI
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: careconnect-redis
+    restart: unless-stopped
+    profiles: ['scale']
+    ports:
+      - '6380:6379' # 6379 is taken by another local project
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql-data:
