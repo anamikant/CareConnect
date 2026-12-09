@@ -1,0 +1,20 @@
+import { PERMISSIONS } from '@careconnect/shared';
+
+/**
+ * Sidebar entries per role. Admin entries name the permission they need and are hidden without it
+ * (plan T5.3). Feature tasks add their entries here.
+ */
+export const NAVIGATION = {
+  seeker: [{ to: '/seeker', label: 'Overview', end: true }],
+  provider: [{ to: '/provider', label: 'Overview', end: true }],
+  admin: [{ to: '/admin', label: 'Overview', end: true }],
+};
+
+export function navigationFor(user) {
+  const items = NAVIGATION[user?.role] ?? [];
+  if (user?.role !== 'admin') return items;
+  const held = new Set(user.permissions ?? []);
+  return items.filter((item) => !item.permission || held.has(item.permission));
+}
+
+export { PERMISSIONS };
