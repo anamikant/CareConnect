@@ -1,20 +1,47 @@
 import express from 'express';
+import { API_PREFIX, JSON_BODY_LIMIT } from './config/constants.js';
+import {
+  corsAllowlist,
+  errorHandler,
+  httpLogger,
+  notFound,
+  originCheck,
+  requestId,
+  securityHeaders,
+} from './core/middleware/index.js';
+import { apiRouter, mountApiRoutes } from './routes/api.js';
+import { healthRouter } from './routes/health.js';
 
 /**
- * Builds the Express application without listening, so tests can drive it with supertest.
- * T0.2 replaces this placeholder with the full middleware chain and module routers.
+ * Builds the Express app without listening, so tests can drive it with supertest.
+ *
+ * @param {object} deps
+ * @param {ReturnType<typeof import('./config/env.js').loadEnv>} deps.env
+ * @param {import('knex').Knex} deps.db
+ * @param {import('pino').Logger} deps.logger
+ * @param {ReturnType<typeof import('./events/eventBus.js').createEventBus>} [deps.eventBus]
+ * @param {(router: import('express').Router, deps: object) => void} [deps.mountRoutes]
+ *   Registers the `/api/v1` routers; tests pass their own.
  */
-export function createApp() {
+export function createApp(deps) {
+  const { env, logger, mountRoutes = mountApiRoutes } = deps;
   const app = express();
+
   app.disable('x-powered-by');
+  app.set('query parser', 'simple');
+  app.locals.deps = deps;
 
-  app.get('/healthz', (_req, res) => {
-    res.json({ data: { status: 'ok' } });
-  });
+  app.use(requestId());
+  app.use(httpLogger(logger));
+  app.use(securityHeaders());
+  app.use(corsAllowlist(env.corsOrigins));
+  app.use(originCheck(env.corsOrigins));
+  app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
 
-  app.use((_req, res) => {
-    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
-  });
+  app.use(healthRouter(deps));
+  app.use(API_PREFIX, apiRouter(deps, mountRoutes));
 
+  app.use(notFound());
+  app.use(errorHandler(logger, { isProduction: env.isProduction }));
   return app;
 }
