@@ -6,7 +6,13 @@ import { boundingBox, boxPolygonWkt, pointWkt } from '../../db/spatial.js';
  * provider child tables. Everything is parameterized.
  */
 
-const GEOM = "ST_GeomFromText(?, 4326, 'axis-order=long-lat')";
+const IN_BOX = "MBRContains(ST_GeomFromText(?, 4326, 'axis-order=long-lat'), pl.location)";
+const DISTANCE_M =
+  "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) AS distance_m";
+const WITHIN_RADIUS =
+  "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) <= ?";
+const WITHIN_TRAVEL =
+  "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) <= pp.max_travel_km * 1000";
 const CHILD_FILTERS = {
   specialization: 'provider_specializations',
   serviceType: 'provider_service_types',
@@ -21,11 +27,11 @@ export function createDiscoveryRepository(db) {
     const query = db
       .from(db.raw('provider_locations AS pl FORCE INDEX (provider_locations_location_sidx)'))
       .joinRaw('STRAIGHT_JOIN provider_profiles AS pp ON pp.id = pl.provider_profile_id')
-      .whereRaw(`MBRContains(${GEOM}, pl.location)`, [boxPolygonWkt(boundingBox(center, radiusKm))])
+      .whereRaw(IN_BOX, [boxPolygonWkt(boundingBox(center, radiusKm))])
       .where('pp.verification_status', 'approved')
       .where('pp.is_available', 1)
-      .whereRaw(`ST_Distance_Sphere(pl.location, ${GEOM}) <= ?`, [centerWkt, radiusKm * 1000])
-      .whereRaw(`ST_Distance_Sphere(pl.location, ${GEOM}) <= pp.max_travel_km * 1000`, [centerWkt]);
+      .whereRaw(WITHIN_RADIUS, [centerWkt, radiusKm * 1000])
+      .whereRaw(WITHIN_TRAVEL, [centerWkt]);
 
     for (const [key, table] of Object.entries(CHILD_FILTERS)) {
       if (filters[key]) {
@@ -57,9 +63,7 @@ export function createDiscoveryRepository(db) {
     search({ center, radiusKm, filters, limit, offset }) {
       return baseQuery({ center, radiusKm, filters })
         .select('pp.*')
-        .select(
-          db.raw(`ST_Distance_Sphere(pl.location, ${GEOM}) AS distance_m`, [pointWkt(center)]),
-        )
+        .select(db.raw(DISTANCE_M, [pointWkt(center)]))
         .select(db.raw('COUNT(*) OVER() AS total'))
         .orderBy('distance_m')
         .orderBy('pp.id')

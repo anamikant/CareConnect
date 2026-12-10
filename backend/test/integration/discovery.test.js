@@ -147,6 +147,7 @@ describe('discovery backend', () => {
     const { sql, bindings } = ctx.modules.discovery.service.repo.toSQL(
       ctx.modules.discovery.service.normalize({ ...BENGALURU, radiusKm: 25, page: 1, limit: 20 }),
     );
+    // eslint-disable-next-line no-restricted-syntax -- EXPLAIN of the repository's own parameterized SQL
     const [rows] = await db.raw(`EXPLAIN ${sql}`, bindings);
     const location = rows.find((row) => row.table === 'pl');
     expect(location.key).toBe('provider_locations_location_sidx');
