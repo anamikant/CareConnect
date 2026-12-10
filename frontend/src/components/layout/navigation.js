@@ -8,11 +8,15 @@ export const NAVIGATION = {
   seeker: [
     { to: '/seeker', label: 'Overview', end: true },
     { to: '/seeker/search', label: 'Find care' },
+    { to: '/seeker/requests', label: 'Requests' },
+    { to: '/seeker/bookings', label: 'Bookings' },
     { to: '/seeker/profile', label: 'My profile' },
     { to: '/seeker/verification', label: 'Verification' },
   ],
   provider: [
     { to: '/provider', label: 'Overview', end: true },
+    { to: '/provider/requests', label: 'Requests' },
+    { to: '/provider/bookings', label: 'Bookings' },
     { to: '/provider/profile', label: 'My profile' },
     { to: '/provider/verification', label: 'Verification' },
   ],

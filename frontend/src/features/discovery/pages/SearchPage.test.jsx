@@ -162,8 +162,6 @@ describe('provider public page', () => {
     expect(screen.getByText('Verified')).toBeTruthy();
     expect(screen.getByLabelText('Rated 4.5 out of 5')).toBeTruthy();
     expect(await screen.findByText('Wonderful')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Send care request' }).getAttribute('href')).toBe(
-      '/seeker/requests/new?provider=5',
-    );
+    expect(screen.getByRole('button', { name: 'Send care request' })).toBeTruthy();
   });
 });
