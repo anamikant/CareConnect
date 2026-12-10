@@ -1,6 +1,7 @@
 /**
  * Graceful shutdown in dependency order: stop the jobs (waiting for runs in progress), stop
- * accepting HTTP connections and let open requests finish, then destroy the Knex pool.
+ * accepting HTTP connections and let open requests finish, destroy the Knex pool, then close the
+ * infrastructure adapters (Redis connections, mail transports).
  * Calling the returned function more than once runs the sequence only once.
  *
  * @param {object} deps
@@ -8,9 +9,10 @@
  * @param {import('node:http').Server} deps.server
  * @param {import('knex').Knex} deps.db
  * @param {import('pino').Logger} deps.logger
+ * @param {{ close: () => Promise<void> }} [deps.infra]
  * @returns {(signal: string) => Promise<void>}
  */
-export function createShutdown({ scheduler, server, db, logger }) {
+export function createShutdown({ scheduler, server, db, logger, infra }) {
   let pending = null;
 
   async function run(signal) {
@@ -23,6 +25,7 @@ export function createShutdown({ scheduler, server, db, logger }) {
       server.closeIdleConnections?.();
     });
     await db.destroy();
+    await infra?.close();
     logger.info('shutdown complete');
   }
 

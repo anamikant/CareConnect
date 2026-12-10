@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { config as loadDotenv } from 'dotenv';
 import { defineConfig } from 'vitest/config';
 
@@ -21,6 +23,7 @@ const testEnv = {
   FILE_URL_SECRET: DEV_SECRET,
   ...Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== '')),
   NODE_ENV: 'test',
+  LOCAL_STORAGE_DIR: path.join(os.tmpdir(), 'careconnect-test-storage'),
   LOG_LEVEL: 'silent',
   CORS_ORIGINS: 'http://localhost:5173',
 };
