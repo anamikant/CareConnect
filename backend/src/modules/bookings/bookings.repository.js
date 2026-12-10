@@ -21,6 +21,13 @@ export function createBookingsRepository(db) {
     findById: (id, trx) => bookings(trx).where({ id }).first(),
     findByIdForUpdate: (id, trx) => bookings(trx).where({ id }).forUpdate().first(),
 
+    /** Admin oversight: every booking, optionally by status (uses bookings_status_idx). */
+    async listAll({ status, cursor, limit }) {
+      const query = bookings();
+      if (status) query.where({ status });
+      return toKeysetPage(await applyKeyset(query, { cursor, limit }), limit);
+    },
+
     async listForParty({ userId, role, status, cursor, limit }) {
       const query = bookings().where(role === 'provider' ? 'provider_id' : 'seeker_id', userId);
       if (status) query.where({ status });

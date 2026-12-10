@@ -82,6 +82,16 @@ export const REVIEW_STATUSES = freeze(['visible', 'hidden']);
 /** reports.status */
 export const REPORT_STATUSES = freeze(['open', 'reviewing', 'resolved', 'dismissed']);
 
+/** Why a member is reported. */
+export const REPORT_REASONS = freeze([
+  'harassment',
+  'safety_concern',
+  'no_show',
+  'fraud',
+  'inappropriate_content',
+  'other',
+]);
+
 /** Default currency (ISO 4217). Money is stored as integer minor units (paise). */
 export const DEFAULT_CURRENCY = 'INR';
 
@@ -172,6 +182,12 @@ export const LABELS = Object.freeze({
   pa: 'Punjabi',
   or: 'Odia',
   as: 'Assamese',
+  harassment: 'Harassment',
+  safety_concern: 'Safety concern',
+  no_show: 'Did not show up',
+  fraud: 'Fraud or scam',
+  inappropriate_content: 'Inappropriate content',
+  other: 'Something else',
 });
 
 export const labelFor = (code) => LABELS[code] ?? code;

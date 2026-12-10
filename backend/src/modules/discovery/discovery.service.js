@@ -31,6 +31,7 @@ export function createDiscoveryService({ db, env, cache, eventBus, files, provid
 
   const bump = () => cache.incr(VERSION_KEY).catch(() => {});
   eventBus?.on(EVENTS.PROVIDER_PROFILE_UPDATED, bump);
+  eventBus?.on(EVENTS.USER_STATUS_CHANGED, ({ role }) => role === 'provider' && bump());
   eventBus?.on(EVENTS.VERIFICATION_DECIDED, bump);
 
   function normalize(query) {
@@ -96,7 +97,7 @@ export function createDiscoveryService({ db, env, cache, eventBus, files, provid
     /** A verified provider's public profile (no contact data, plan D5). */
     async getProvider(profileId) {
       const row = await providerProfiles.getRowById(profileId);
-      if (!row || row.verification_status !== 'approved')
+      if (!row || row.verification_status !== 'approved' || !(await repo.ownerActive(row.user_id)))
         throw new NotFoundError('Provider not found');
       const [view] = await providerProfiles.publicViews([row]);
       const [withPhoto] = await withPhotos([view]);

@@ -87,6 +87,33 @@ export function createSeekerProfilesService({ db, files, geo, eventBus }) {
       await repo.upsert(userId, { verification_status: status }, trx);
     },
 
+    /** Account deletion (plan A19): clears personal data; returns the photo key to delete. */
+    async anonymize(userId, trx) {
+      const row = await repo.findByUserIdForUpdate(userId, trx);
+      if (!row) return { photoKey: null };
+      await repo.update(
+        userId,
+        {
+          date_of_birth: null,
+          gender: null,
+          occupation: null,
+          address_line1: null,
+          address_line2: null,
+          postal_code: null,
+          latitude: null,
+          longitude: null,
+          current_situation: null,
+          needs_description: null,
+          emergency_contact_name: null,
+          emergency_contact_relation: null,
+          emergency_contact_phone: null,
+          photo_key: null,
+        },
+        trx,
+      );
+      return { photoKey: row.photo_key };
+    },
+
     summary: toSeekerSummary,
     view,
   };

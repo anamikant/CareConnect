@@ -1,4 +1,5 @@
 import {
+  adminBookingListQuerySchema,
   bookingListQuerySchema,
   bookingParamsSchema,
   bookingRequirementsSchema,
@@ -6,6 +7,7 @@ import {
   changeParamsSchema,
   changeProposalSchema,
   paymentStatusSchema,
+  PERMISSIONS,
 } from '@careconnect/shared';
 import { Router } from 'express';
 import { created, ok } from '../../core/http/index.js';
@@ -16,6 +18,18 @@ export function createBookingsRouter({ service, guards }) {
   const router = Router();
   const party = [guards.authenticate, guards.requireRole('seeker', 'provider')];
   const byId = validate({ params: bookingParamsSchema });
+
+  router.get(
+    '/admin/bookings',
+    guards.authenticate,
+    guards.requireRole('admin'),
+    guards.requirePermission(PERMISSIONS.BOOKINGS_READ),
+    validate({ query: adminBookingListQuerySchema }),
+    async (req, res) => {
+      const { items, nextCursor } = await service.adminList(req.valid.query);
+      return ok(res, items, { nextCursor });
+    },
+  );
 
   router.get(
     '/bookings',
