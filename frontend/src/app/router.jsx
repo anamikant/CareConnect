@@ -1,6 +1,13 @@
 import { createBrowserRouter } from 'react-router';
 import DashboardLayout from '../components/layout/DashboardLayout.jsx';
 import PublicLayout from '../components/layout/PublicLayout.jsx';
+import AdminBookingsPage from '../features/admin/pages/AdminBookingsPage.jsx';
+import AdminHomePage from '../features/admin/pages/AdminHomePage.jsx';
+import AdminsPage from '../features/admin/pages/AdminsPage.jsx';
+import AuditLogPage from '../features/admin/pages/AuditLogPage.jsx';
+import ReportsPage from '../features/admin/pages/ReportsPage.jsx';
+import ReviewsModerationPage from '../features/admin/pages/ReviewsModerationPage.jsx';
+import UsersPage from '../features/admin/pages/UsersPage.jsx';
 import AcceptInvitePage from '../features/auth/pages/AcceptInvitePage.jsx';
 import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage.jsx';
 import LoginPage from '../features/auth/pages/LoginPage.jsx';
@@ -33,6 +40,16 @@ const ROLE_PAGES = {
   ],
   provider: [],
 };
+
+/** Admin sections, each behind its permission (plan T5.3). */
+const ADMIN_PAGES = [
+  ['users', PERMISSIONS.USERS_READ, <UsersPage key="users" />],
+  ['bookings', PERMISSIONS.BOOKINGS_READ, <AdminBookingsPage key="bookings" />],
+  ['reports', PERMISSIONS.REPORTS_MANAGE, <ReportsPage key="reports" />],
+  ['reviews', PERMISSIONS.REVIEWS_MODERATE, <ReviewsModerationPage key="reviews" />],
+  ['audit-log', PERMISSIONS.AUDIT_READ, <AuditLogPage key="audit" />],
+  ['admins', PERMISSIONS.ADMINS_MANAGE, <AdminsPage key="admins" />],
+];
 
 /** Seeker and provider areas: onboarding must be finished first (plan T2.2). */
 const memberArea = (role) => ({
@@ -89,7 +106,7 @@ export const routes = [
             path: 'admin',
             element: <RequireRole roles={['admin']} />,
             children: [
-              { index: true, element: <DashboardHome /> },
+              { index: true, element: <AdminHomePage /> },
               {
                 element: <RequirePermission permission={PERMISSIONS.VERIFICATION_REVIEW} />,
                 children: [
@@ -97,6 +114,10 @@ export const routes = [
                   { path: 'verifications/:id', element: <VerificationReviewPage /> },
                 ],
               },
+              ...ADMIN_PAGES.map(([path, permission, element]) => ({
+                element: <RequirePermission permission={permission} />,
+                children: [{ path, element }],
+              })),
             ],
           },
         ],

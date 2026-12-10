@@ -28,6 +28,12 @@ export const NAVIGATION = {
       label: 'Verifications',
       permission: PERMISSIONS.VERIFICATION_REVIEW,
     },
+    { to: '/admin/users', label: 'Users', permission: PERMISSIONS.USERS_READ },
+    { to: '/admin/bookings', label: 'Bookings', permission: PERMISSIONS.BOOKINGS_READ },
+    { to: '/admin/reports', label: 'Reports', permission: PERMISSIONS.REPORTS_MANAGE },
+    { to: '/admin/reviews', label: 'Reviews', permission: PERMISSIONS.REVIEWS_MODERATE },
+    { to: '/admin/audit-log', label: 'Audit log', permission: PERMISSIONS.AUDIT_READ },
+    { to: '/admin/admins', label: 'Admins', permission: PERMISSIONS.ADMINS_MANAGE },
   ],
 };
 
