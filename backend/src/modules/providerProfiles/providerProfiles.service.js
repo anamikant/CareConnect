@@ -163,6 +163,25 @@ export function createProviderProfilesService({ db, files, geo, users, eventBus 
       return id;
     },
 
+    /**
+     * Public views for many rows at once (discovery): names and child lists in two queries, no
+     * N+1. Each view carries `photoKey` so callers sign URLs after reading from a cache (A17).
+     */
+    async publicViews(rows) {
+      if (!rows.length) return [];
+      const [kids, people] = await Promise.all([
+        children(rows.map((row) => row.id)),
+        users.findManyByIds(rows.map((row) => row.user_id)),
+      ]);
+      return rows.map((row) => ({
+        ...toProviderPublic(
+          { ...row, user_name: people.get(row.user_id)?.name ?? null },
+          kids.get(row.id),
+        ),
+        photoKey: row.photo_key,
+      }));
+    },
+
     expireVerifications: (limit, now = new Date()) => repo.expireVerifications(limit, now),
 
     /** `rating_sum += sum, rating_count += count` (plan §6.10). */
