@@ -12,7 +12,8 @@
     "db:migrate": "knex --knexfile knexfile.js migrate:latest",
     "db:rollback": "knex --knexfile knexfile.js migrate:rollback",
     "db:seed": "knex --knexfile knexfile.js seed:run",
-    "db:make": "knex --knexfile knexfile.js migrate:make"
+    "db:make": "knex --knexfile knexfile.js migrate:make",
+    "seed:admin": "node scripts/seed-admin.js"
   },
   "dependencies": {
     "@aws-sdk/client-rekognition": "^3.1188.0",
@@ -20,12 +21,15 @@
     "@aws-sdk/client-sesv2": "^3.1188.0",
     "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "@careconnect/shared": "^0.1.0",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "file-type": "^22.3.0",
     "helmet": "^9.0.0",
     "ioredis": "^6.1.1",
+    "jsonwebtoken": "^9.0.3",
     "knex": "^3.3.0",
     "lru-cache": "^11.5.4",
     "multer": "^2.5.0",

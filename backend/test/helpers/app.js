@@ -1,4 +1,5 @@
 import { createApp } from '../../src/app.js';
+import { createContainer } from '../../src/container.js';
 import { createEventBus } from '../../src/events/eventBus.js';
 import { createLocalInfra } from '../../src/infra/index.js';
 import { createLogger } from '../../src/infra/logger.js';
@@ -23,12 +24,17 @@ export function buildTestApp({ mountRoutes, db, envOverrides, infra: infraOverri
   const eventBus = createEventBus({ logger });
   const infra = createLocalInfra(env, { logger, overrides: infraOverrides });
   const scheduler = createScheduler({ db: database, logger, lockPrefix: 'cc:test:' });
-  const deps = { env, db: database, logger, eventBus, scheduler, ...infra };
-  const app = createApp({ ...deps, mountRoutes });
+  const { close: _close, ...adapters } = infra;
+  const deps = { env, db: database, logger, eventBus, scheduler, ...adapters };
+  // Tests that pass their own routes get no modules (and no jobs).
+  const container = mountRoutes ? null : createContainer(deps);
+  const app = createApp({ ...deps, container, mountRoutes });
   return {
     app,
     ...deps,
     infra,
+    container,
+    modules: container?.modules,
     close: async () => {
       await scheduler.stop();
       await infra.close();
