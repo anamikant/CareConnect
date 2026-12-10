@@ -48,4 +48,14 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, STORAGE_DRIVER: 's3' })).toThrow(/S3_BUCKET/);
     expect(() => loadEnv({ ...base, REQUIRE_SEEKER_VERIFICATION: 'yes' })).toThrow();
   });
+
+  it('parses TRUST_PROXY and refuses "true"', () => {
+    expect(loadEnv(base).trustProxy).toBe(false);
+    expect(loadEnv({ ...base, TRUST_PROXY: '1' }).trustProxy).toBe(1);
+    expect(loadEnv({ ...base, TRUST_PROXY: 'loopback, 10.0.0.0/8' }).trustProxy).toBe(
+      'loopback, 10.0.0.0/8',
+    );
+    expect(() => loadEnv({ ...base, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/);
+    expect(() => loadEnv({ ...base, TRUST_PROXY: '1; rm' })).toThrow(/TRUST_PROXY/);
+  });
 });

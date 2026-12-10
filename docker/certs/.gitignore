@@ -1,0 +1,4 @@
+# CA bundles mounted read-only into the API containers at /certs (docker-compose.prod.yml).
+# Download them at deploy time; they are never committed.
+*
+!.gitignore

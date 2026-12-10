@@ -16,7 +16,6 @@ export default [
       '**/dist/**',
       '**/build/**',
       '**/coverage/**',
-      'legacy/**',
       'backend/storage/**',
     ],
   },
@@ -49,7 +48,7 @@ export default [
 
   // Node: root configs, shared, backend, end-to-end tests.
   {
-    files: ['*.js', 'shared/**/*.js', 'backend/**/*.js', 'e2e/**/*.js'],
+    files: ['*.js', 'scripts/**/*.js', 'shared/**/*.js', 'backend/**/*.js', 'e2e/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 
