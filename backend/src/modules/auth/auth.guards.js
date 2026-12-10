@@ -20,6 +20,8 @@ export function createAuthGuards({ tokens, users, cache, env }) {
       });
     }
     req.user = { id: state.id, role: state.role, permissions: claims.perms ?? [] };
+    // Long-lived responses (the SSE stream) end when the access token would expire.
+    req.accessExpiresAt = claims.exp ? claims.exp * 1000 : null;
     await consumeLimit(cache, { name: 'api', id: state.id, max: env.rateLimits.apiPerMinute });
     return next();
   }
