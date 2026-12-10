@@ -48,6 +48,7 @@ export function toReviewDto(row, { user, profile, previousSubmissions }) {
     files: {
       document: Boolean(row.document_key),
       livePhoto: Boolean(row.live_photo_key),
+      documentFormat: row.document_key?.endsWith('.pdf') ? 'pdf' : 'image',
       purgedAt: row.files_purged_at,
     },
     review: {

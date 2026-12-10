@@ -1,5 +1,6 @@
 import { addressFields, providerProfileObject } from '@careconnect/shared';
 import { useCallback, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert, Input } from '../../../components/ui/index.js';
 import { mapsEnabled } from '../../../lib/googleMaps.js';
@@ -59,7 +60,11 @@ export default function AddressStep({ role, profile, onSaved, onBack, submitLabe
     },
   });
   const { errors } = form.formState;
-  const coords = { latitude: form.watch('latitude'), longitude: form.watch('longitude') };
+  const [latitude, longitude] = useWatch({
+    control: form.control,
+    name: ['latitude', 'longitude'],
+  });
+  const coords = { latitude, longitude };
   const { setValue } = form;
 
   const setCoords = useCallback(

@@ -8,9 +8,13 @@ import RegisterPage from '../features/auth/pages/RegisterPage.jsx';
 import DashboardHome from '../features/dashboard/pages/DashboardHome.jsx';
 import OnboardingPage from '../features/profile/pages/OnboardingPage.jsx';
 import ProfilePage from '../features/profile/pages/ProfilePage.jsx';
+import VerificationPage from '../features/verification/pages/VerificationPage.jsx';
+import VerificationQueuePage from '../features/verification/pages/VerificationQueuePage.jsx';
+import VerificationReviewPage from '../features/verification/pages/VerificationReviewPage.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
-import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards.jsx';
+import { GuestOnly, RequireAuth, RequirePermission, RequireRole } from '../routes/guards.jsx';
+import { PERMISSIONS } from '@careconnect/shared';
 import RequireOnboarded from '../routes/RequireOnboarded.jsx';
 
 /** Seeker and provider areas: onboarding must be finished first (plan T2.2). */
@@ -21,7 +25,10 @@ const memberArea = (role) => ({
     { path: 'profile', element: <ProfilePage /> },
     {
       element: <RequireOnboarded />,
-      children: [{ index: true, element: <DashboardHome /> }],
+      children: [
+        { index: true, element: <DashboardHome /> },
+        { path: 'verification', element: <VerificationPage /> },
+      ],
     },
   ],
 });
@@ -59,7 +66,16 @@ export const routes = [
           {
             path: 'admin',
             element: <RequireRole roles={['admin']} />,
-            children: [{ index: true, element: <DashboardHome /> }],
+            children: [
+              { index: true, element: <DashboardHome /> },
+              {
+                element: <RequirePermission permission={PERMISSIONS.VERIFICATION_REVIEW} />,
+                children: [
+                  { path: 'verifications', element: <VerificationQueuePage /> },
+                  { path: 'verifications/:id', element: <VerificationReviewPage /> },
+                ],
+              },
+            ],
           },
         ],
       },

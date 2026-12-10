@@ -8,12 +8,21 @@ export const NAVIGATION = {
   seeker: [
     { to: '/seeker', label: 'Overview', end: true },
     { to: '/seeker/profile', label: 'My profile' },
+    { to: '/seeker/verification', label: 'Verification' },
   ],
   provider: [
     { to: '/provider', label: 'Overview', end: true },
     { to: '/provider/profile', label: 'My profile' },
+    { to: '/provider/verification', label: 'Verification' },
   ],
-  admin: [{ to: '/admin', label: 'Overview', end: true }],
+  admin: [
+    { to: '/admin', label: 'Overview', end: true },
+    {
+      to: '/admin/verifications',
+      label: 'Verifications',
+      permission: PERMISSIONS.VERIFICATION_REVIEW,
+    },
+  ],
 };
 
 export function navigationFor(user) {
