@@ -1,12 +1,12 @@
 import { UnauthorizedError } from '../../core/errors/index.js';
-import { consumeLimit } from '../../core/middleware/index.js';
+import { consumeLimit, requirePermission, requireRole } from '../../core/middleware/index.js';
 import { ACCESS_COOKIE } from './cookies.js';
 
 /**
  * `authenticate` (plan §8.1): reads `cc_at`, verifies it, and rejects users who are not active or
  * whose token version changed (logout-all, password change, suspension). Sets
  * `req.user = { id, role, permissions }` and applies the per-user API rate limit.
- * Role and permission guards are added by the RBAC task (T1.2).
+ * `requireRole` and `requirePermission` are re-exported so routers get every guard in one object.
  */
 export function createAuthGuards({ tokens, users, cache, env }) {
   async function authenticate(req, _res, next) {
@@ -24,5 +24,5 @@ export function createAuthGuards({ tokens, users, cache, env }) {
     return next();
   }
 
-  return { authenticate };
+  return { authenticate, requireRole, requirePermission };
 }

@@ -17,7 +17,12 @@ export const nameSchema = z
 
 export const registerStartSchema = z.object({ email: emailSchema });
 
-export const registerVerifySchema = z.object({ email: emailSchema, code: otpCodeSchema });
+/** `purpose=admin_invite` is used by invited admins; the default is public registration. */
+export const registerVerifySchema = z.object({
+  email: emailSchema,
+  code: otpCodeSchema,
+  purpose: z.enum(['register', 'admin_invite']).default('register'),
+});
 
 export const registerCompleteSchema = z.object({
   registrationToken: z.string().min(20).max(2000),

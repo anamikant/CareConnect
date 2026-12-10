@@ -54,3 +54,26 @@ export async function loginAgent(ctx, email, password) {
   await agent.post('/api/v1/auth/login').send({ email, password }).expect(200);
   return agent;
 }
+
+/**
+ * Creates an active admin with the given permissions directly through the services and returns a
+ * signed-in agent.
+ */
+export async function createAdmin(
+  ctx,
+  permissions,
+  { name = 'Admin User', password = 'adm1npass' } = {},
+) {
+  const { hashPassword } = await import('../../src/core/utils/password.js');
+  const { email, phone } = uniqueIdentity('admin');
+  const user = await ctx.modules.users.service.create({
+    email,
+    name,
+    phone,
+    passwordHash: await hashPassword(password, ctx.env.auth.bcryptRounds),
+    role: 'admin',
+  });
+  await ctx.modules.admins.service.repo.replace(user.id, permissions);
+  const agent = await loginAgent(ctx, email, password);
+  return { agent, user, email, password };
+}
