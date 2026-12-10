@@ -23,6 +23,11 @@ export function createUsersService({ db, cache }) {
 
     findById: (id, trx) => repo.findById(id, trx),
     findByEmail: (email, trx) => repo.findByEmail(email, trx),
+    /** Users by id, as a Map (missing ids are absent). */
+    async findManyByIds(ids) {
+      const rows = await repo.findManyByIds([...new Set(ids)]);
+      return new Map(rows.map((row) => [row.id, row]));
+    },
     findByEmailWithPassword: (email, trx) => repo.findByEmailWithPassword(email, trx),
     findByIdWithPassword: (id, trx) => repo.findByIdWithPassword(id, trx),
 

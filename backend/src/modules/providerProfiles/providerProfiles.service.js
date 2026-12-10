@@ -163,6 +163,8 @@ export function createProviderProfilesService({ db, files, geo, users, eventBus 
       return id;
     },
 
+    expireVerifications: (limit, now = new Date()) => repo.expireVerifications(limit, now),
+
     /** `rating_sum += sum, rating_count += count` (plan §6.10). */
     async applyRatingDelta(profileId, delta, trx) {
       const [result] = await repo.applyRatingDelta(profileId, delta, trx);
