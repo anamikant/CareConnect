@@ -14,6 +14,7 @@ import NotificationsPage from '../features/notifications/pages/NotificationsPage
 import OnboardingPage from '../features/profile/pages/OnboardingPage.jsx';
 import ProfilePage from '../features/profile/pages/ProfilePage.jsx';
 import RequestsPage from '../features/requests/pages/RequestsPage.jsx';
+import MyReviewsPage from '../features/reviews/pages/MyReviewsPage.jsx';
 import VerificationPage from '../features/verification/pages/VerificationPage.jsx';
 import VerificationQueuePage from '../features/verification/pages/VerificationQueuePage.jsx';
 import VerificationReviewPage from '../features/verification/pages/VerificationReviewPage.jsx';
@@ -28,6 +29,7 @@ const ROLE_PAGES = {
   seeker: [
     { path: 'search', element: <SearchPage /> },
     { path: 'providers/:profileId', element: <ProviderPublicPage /> },
+    { path: 'reviews', element: <MyReviewsPage /> },
   ],
   provider: [],
 };

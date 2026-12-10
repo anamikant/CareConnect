@@ -5,6 +5,7 @@ import { Alert, Badge, Card, Spinner } from '../../../components/ui/index.js';
 import { errorMessage } from '../../../lib/apiError.js';
 import { formatDate, formatDateTime, formatMoney } from '../../../lib/format.js';
 import { selectUser } from '../../auth/authSlice.js';
+import BookingReview from '../../reviews/components/BookingReview.jsx';
 import { useBookingQuery } from '../api.js';
 import BookingActions from '../components/BookingActions.jsx';
 import { PaymentEditor, RequirementsEditor } from '../components/BookingEditors.jsx';
@@ -120,6 +121,12 @@ export default function BookingDetailPage() {
         <Card title={booking.viewerRole === 'seeker' ? 'Requirements' : 'Payment'}>
           <RequirementsEditor key={booking.version} booking={booking} />
           <PaymentEditor booking={booking} />
+        </Card>
+      )}
+
+      {booking.status === 'completed' && (
+        <Card title="Review">
+          <BookingReview booking={booking} />
         </Card>
       )}
 

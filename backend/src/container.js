@@ -9,6 +9,7 @@ import { createFilesModule } from './modules/files/index.js';
 import { createGeoModule } from './modules/geo/index.js';
 import { createNotificationsModule } from './modules/notifications/index.js';
 import { createProviderProfilesModule } from './modules/providerProfiles/index.js';
+import { createReviewsModule } from './modules/reviews/index.js';
 import { createSeekerProfilesModule } from './modules/seekerProfiles/index.js';
 import { createUsersModule } from './modules/users/index.js';
 import { createVerificationModule } from './modules/verification/index.js';
@@ -73,6 +74,13 @@ export function createContainer(deps) {
     bookings: bookings.service,
   });
 
+  const reviews = createReviewsModule({
+    ...deps,
+    bookings: bookings.service,
+    providerProfiles: providerProfiles.service,
+    audit: audit.service,
+  });
+
   // Listens to domain events only; nothing depends on it.
   const notifications = createNotificationsModule(deps);
 
@@ -89,6 +97,7 @@ export function createContainer(deps) {
     discovery,
     bookings,
     careRequests,
+    reviews,
     notifications,
   };
   const routers = [
@@ -103,6 +112,7 @@ export function createContainer(deps) {
     discovery.createRouter(guards),
     bookings.createRouter(guards),
     careRequests.createRouter(guards),
+    reviews.createRouter(guards),
     notifications.createRouter(guards),
   ];
 
