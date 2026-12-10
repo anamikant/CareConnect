@@ -47,6 +47,28 @@ const origins = z
     return list;
   });
 
+/**
+ * Express `trust proxy`: "false" (default, the API is reached directly), a hop count such as "1"
+ * (one load balancer or nginx in front), or a comma list of trusted addresses or subnets
+ * ("loopback, 10.0.0.0/8"). "true" is refused: it trusts any X-Forwarded-For, so a client could
+ * choose its own IP and get around the per-IP rate limits.
+ */
+const trustProxy = z
+  .string()
+  .trim()
+  .default('false')
+  .transform((value, ctx) => {
+    if (value === 'false') return false;
+    if (/^\d{1,2}$/.test(value)) return Number(value);
+    if (value === 'true' || !/^[\w.:/,\s-]+$/.test(value)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'use false, a hop count (e.g. 1) or a list of trusted addresses/subnets',
+      });
+    }
+    return value;
+  });
+
 /** "minLat,minLng,maxLat,maxLng" → object (defaults to India's bounding box). */
 const bounds = z
   .string()
@@ -73,6 +95,7 @@ const schema = z.object({
   APP_URL: z.url().default('http://localhost:5173'),
   CORS_ORIGINS: origins,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  TRUST_PROXY: trustProxy,
 
   DB_HOST: z.string().trim().min(1).default('127.0.0.1'),
   DB_PORT: int(3306, { min: 1, max: 65535 }),
@@ -150,6 +173,7 @@ function toConfig(env) {
     appUrl: env.APP_URL,
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
+    trustProxy: env.TRUST_PROXY,
     db: {
       host: env.DB_HOST,
       port: env.DB_PORT,

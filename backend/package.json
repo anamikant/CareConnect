@@ -13,7 +13,8 @@
     "db:rollback": "knex --knexfile knexfile.js migrate:rollback",
     "db:seed": "knex --knexfile knexfile.js seed:run",
     "db:make": "knex --knexfile knexfile.js migrate:make",
-    "seed:admin": "node scripts/seed-admin.js"
+    "seed:admin": "node scripts/seed-admin.js",
+    "migrate:legacy": "node scripts/migrate-legacy.js"
   },
   "dependencies": {
     "@aws-sdk/client-rekognition": "^3.1188.0",

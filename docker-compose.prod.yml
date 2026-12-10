@@ -1,0 +1,129 @@
+# Production-style example: API + web (nginx) + Redis, with MySQL, S3 and SES as managed services.
+# It holds no secrets: every value comes from the environment or an env file you keep outside git.
+#
+#   cp .env.prod.example .env.prod        # fill it in (or have your secrets manager render it)
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod build
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm migrate
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --scale api=2
+#
+# Put a TLS-terminating load balancer or reverse proxy in front of `web` (docs/DEPLOYMENT.md).
+
+name: careconnect-prod
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: '5000'
+  APP_URL: ${APP_URL:?set APP_URL, e.g. https://careconnect.example}
+  CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS to the public origin}
+  TRUST_PROXY: ${TRUST_PROXY:-2}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DB_HOST: ${DB_HOST:?set DB_HOST}
+  DB_PORT: ${DB_PORT:-3306}
+  DB_NAME: ${DB_NAME:-careconnect}
+  DB_USER: ${DB_USER:?set DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+  DB_SSL: ${DB_SSL:-true}
+  DB_POOL_MAX: ${DB_POOL_MAX:-10}
+  # Node trusts this CA bundle in addition to its own (e.g. the Amazon RDS global bundle).
+  NODE_EXTRA_CA_CERTS: ${NODE_EXTRA_CA_CERTS:-}
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+  REGISTRATION_TOKEN_SECRET: ${REGISTRATION_TOKEN_SECRET:?set REGISTRATION_TOKEN_SECRET}
+  OTP_PEPPER: ${OTP_PEPPER:?set OTP_PEPPER}
+  FILE_URL_SECRET: ${FILE_URL_SECRET:?set FILE_URL_SECRET}
+  REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+  COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+  BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+  RATE_LIMIT_AUTH_PER_MIN: ${RATE_LIMIT_AUTH_PER_MIN:-10}
+  RATE_LIMIT_API_PER_MIN: ${RATE_LIMIT_API_PER_MIN:-300}
+  MAIL_DRIVER: ${MAIL_DRIVER:-ses}
+  MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  AWS_REGION: ${AWS_REGION:-ap-south-1}
+  STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
+  S3_BUCKET: ${S3_BUCKET:-}
+  CACHE_DRIVER: redis
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+  FACE_MATCH_DRIVER: ${FACE_MATCH_DRIVER:-none}
+  GEOCODING_DRIVER: ${GEOCODING_DRIVER:-none}
+  GOOGLE_MAPS_SERVER_KEY: ${GOOGLE_MAPS_SERVER_KEY:-}
+  GEO_BOUNDS: ${GEO_BOUNDS:-6.4,68.1,37.6,97.4}
+  CARE_REQUEST_TTL_HOURS: ${CARE_REQUEST_TTL_HOURS:-24}
+  MAX_OPEN_REQUESTS_PER_SEEKER: ${MAX_OPEN_REQUESTS_PER_SEEKER:-10}
+  REQUIRE_SEEKER_VERIFICATION: ${REQUIRE_SEEKER_VERIFICATION:-true}
+  VERIFICATION_FILE_RETENTION_DAYS: ${VERIFICATION_FILE_RETENTION_DAYS:-90}
+  SEARCH_MAX_RADIUS_KM: ${SEARCH_MAX_RADIUS_KM:-100}
+  # AWS credentials: prefer an instance/task role. Only set these if no role is available.
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    image: ${IMAGE_REGISTRY:-careconnect}/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment: *api-env
+    volumes:
+      - ${CA_BUNDLE_DIR:-./docker/certs}:/certs:ro
+    expose: ['5000']
+    read_only: true
+    tmpfs: ['/tmp']
+    security_opt: ['no-new-privileges:true']
+    stop_grace_period: 30s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # One-off: `docker compose ... run --rm migrate`. Connects as the migration (DDL) user.
+  migrate:
+    image: ${IMAGE_REGISTRY:-careconnect}/api:${IMAGE_TAG:-latest}
+    profiles: ['tools']
+    environment:
+      <<: *api-env
+      DB_MIGRATION_USER: ${DB_MIGRATION_USER:?set DB_MIGRATION_USER}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?set DB_MIGRATION_PASSWORD}
+    volumes:
+      - ${CA_BUNDLE_DIR:-./docker/certs}:/certs:ro
+    command: ['npm', 'run', 'db:migrate']
+    restart: 'no'
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_GOOGLE_MAPS_BROWSER_KEY: ${VITE_GOOGLE_MAPS_BROWSER_KEY:-}
+    image: ${IMAGE_REGISTRY:-careconnect}/web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: api:5000
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Shared cache, rate-limit counters and SSE pub/sub for every API instance. Use a managed Redis
+  # (ElastiCache) in production by pointing REDIS_URL at it and removing this service.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'no',
+        '--maxmemory',
+        '256mb',
+        '--maxmemory-policy',
+        'volatile-lru',
+      ]
+    expose: ['6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5

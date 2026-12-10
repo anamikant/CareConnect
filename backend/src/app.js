@@ -33,6 +33,8 @@ export function createApp(deps) {
 
   app.disable('x-powered-by');
   app.set('query parser', 'simple');
+  // Behind a load balancer or nginx, req.ip and req.protocol come from X-Forwarded-* (TRUST_PROXY).
+  app.set('trust proxy', env.trustProxy ?? false);
   app.locals.deps = deps;
 
   app.use(requestId());

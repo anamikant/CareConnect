@@ -1,0 +1,25 @@
+# Build context for docker/api.Dockerfile and docker/web.Dockerfile (the repository root).
+# Keep secrets, local data and anything the images rebuild out of the context.
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.vscode
+.idea
+backend/storage
+backend/storage-e2e
+backend/test
+frontend/src/**/*.test.jsx
+frontend/src/**/*.test.js
+frontend/src/test
+e2e
+perf
+test-results
+playwright-report
+*.md
+*.pdf
+docker-compose*.yml

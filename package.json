@@ -15,6 +15,7 @@
     "frontend"
   ],
   "scripts": {
+    "env:init": "node scripts/init-env.js",
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm:dev -w @careconnect/backend\" \"npm:dev -w @careconnect/frontend\"",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint . --max-warnings=0",
