@@ -66,3 +66,13 @@ export function stubFetch(handlers) {
   globalThis.fetch = fetchMock;
   return calls;
 }
+
+/** `stubFetch` handlers answering that the signed-in member's profile is complete. */
+export const COMPLETE_PROFILES = {
+  'GET /seekers/me/profile': {
+    json: { data: { exists: true, isComplete: true, missingFields: [] } },
+  },
+  'GET /providers/me/profile': {
+    json: { data: { exists: true, isComplete: true, missingFields: [] } },
+  },
+};
