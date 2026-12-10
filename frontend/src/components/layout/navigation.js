@@ -7,6 +7,7 @@ import { PERMISSIONS } from '@careconnect/shared';
 export const NAVIGATION = {
   seeker: [
     { to: '/seeker', label: 'Overview', end: true },
+    { to: '/seeker/search', label: 'Find care' },
     { to: '/seeker/profile', label: 'My profile' },
     { to: '/seeker/verification', label: 'Verification' },
   ],

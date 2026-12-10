@@ -6,6 +6,8 @@ import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage.jsx';
 import LoginPage from '../features/auth/pages/LoginPage.jsx';
 import RegisterPage from '../features/auth/pages/RegisterPage.jsx';
 import DashboardHome from '../features/dashboard/pages/DashboardHome.jsx';
+import ProviderPublicPage from '../features/discovery/pages/ProviderPublicPage.jsx';
+import SearchPage from '../features/discovery/pages/SearchPage.jsx';
 import OnboardingPage from '../features/profile/pages/OnboardingPage.jsx';
 import ProfilePage from '../features/profile/pages/ProfilePage.jsx';
 import VerificationPage from '../features/verification/pages/VerificationPage.jsx';
@@ -16,6 +18,15 @@ import NotFoundPage from '../pages/NotFoundPage.jsx';
 import { GuestOnly, RequireAuth, RequirePermission, RequireRole } from '../routes/guards.jsx';
 import { PERMISSIONS } from '@careconnect/shared';
 import RequireOnboarded from '../routes/RequireOnboarded.jsx';
+
+/** Pages only one member role has, behind onboarding. */
+const ROLE_PAGES = {
+  seeker: [
+    { path: 'search', element: <SearchPage /> },
+    { path: 'providers/:profileId', element: <ProviderPublicPage /> },
+  ],
+  provider: [],
+};
 
 /** Seeker and provider areas: onboarding must be finished first (plan T2.2). */
 const memberArea = (role) => ({
@@ -28,6 +39,7 @@ const memberArea = (role) => ({
       children: [
         { index: true, element: <DashboardHome /> },
         { path: 'verification', element: <VerificationPage /> },
+        ...ROLE_PAGES[role],
       ],
     },
   ],

@@ -9,6 +9,9 @@ import { boundingBox, boxPolygonWkt, pointWkt } from '../../db/spatial.js';
 const IN_BOX = "MBRContains(ST_GeomFromText(?, 4326, 'axis-order=long-lat'), pl.location)";
 const DISTANCE_M =
   "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) AS distance_m";
+// Results carry an approximate location (about 1 km) for the map, never the exact point.
+const APPROX_LOCATION =
+  'ROUND(ST_Latitude(pl.location), 2) AS approx_lat, ROUND(ST_Longitude(pl.location), 2) AS approx_lng';
 const WITHIN_RADIUS =
   "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) <= ?";
 const WITHIN_TRAVEL =
@@ -64,6 +67,7 @@ export function createDiscoveryRepository(db) {
       return baseQuery({ center, radiusKm, filters })
         .select('pp.*')
         .select(db.raw(DISTANCE_M, [pointWkt(center)]))
+        .select(db.raw(APPROX_LOCATION))
         .select(db.raw('COUNT(*) OVER() AS total'))
         .orderBy('distance_m')
         .orderBy('pp.id')

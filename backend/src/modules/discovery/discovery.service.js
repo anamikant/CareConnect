@@ -75,6 +75,10 @@ export function createDiscoveryService({ db, env, cache, eventBus, files, provid
           items: views.map((view, index) => ({
             ...view,
             distanceKm: Math.round(Number(rows[index].distance_m) / 100) / 10,
+            approxLocation: {
+              lat: Number(rows[index].approx_lat),
+              lng: Number(rows[index].approx_lng),
+            },
           })),
         };
         await cache.set(key, result, SEARCH_CACHE_TTL_SECONDS);
