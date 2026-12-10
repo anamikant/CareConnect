@@ -2,6 +2,7 @@ import { purgeExpiredJob } from './jobs/purgeExpired.js';
 import { createAdminsModule } from './modules/admins/index.js';
 import { createAuditModule } from './modules/audit/index.js';
 import { createAuthModule } from './modules/auth/index.js';
+import { createBookingsModule } from './modules/bookings/index.js';
 import { createDiscoveryModule } from './modules/discovery/index.js';
 import { createFilesModule } from './modules/files/index.js';
 import { createGeoModule } from './modules/geo/index.js';
@@ -62,6 +63,8 @@ export function createContainer(deps) {
     providerProfiles: providerProfiles.service,
   });
 
+  const bookings = createBookingsModule({ ...deps, users: users.service });
+
   // Listens to domain events only; nothing depends on it.
   const notifications = createNotificationsModule(deps);
 
@@ -76,6 +79,7 @@ export function createContainer(deps) {
     providerProfiles,
     verification,
     discovery,
+    bookings,
     notifications,
   };
   const routers = [
@@ -88,10 +92,11 @@ export function createContainer(deps) {
     providerProfiles.createRouter(guards),
     verification.createRouter(guards),
     discovery.createRouter(guards),
+    bookings.createRouter(guards),
     notifications.createRouter(guards),
   ];
 
-  const purgeSteps = [...auth.purgeSteps, ...notifications.purgeSteps];
+  const purgeSteps = [...auth.purgeSteps, ...notifications.purgeSteps, ...bookings.purgeSteps];
   const jobs = [purgeExpiredJob(purgeSteps), verification.retentionJob];
   for (const job of jobs) {
     if (deps.scheduler && !deps.scheduler.jobNames().includes(job.name))
