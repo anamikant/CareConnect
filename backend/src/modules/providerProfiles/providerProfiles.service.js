@@ -184,6 +184,36 @@ export function createProviderProfilesService({ db, files, geo, users, eventBus 
 
     expireVerifications: (limit, now = new Date()) => repo.expireVerifications(limit, now),
 
+    /**
+     * Account deletion (plan A19): clears personal data, hides the profile from search and drops
+     * the exact location. Ratings stay. Returns the photo key so the caller deletes the file.
+     */
+    async anonymize(userId, trx) {
+      const row = await repo.findRawByUserIdForUpdate(userId, trx);
+      if (!row) return { photoKey: null };
+      await repo.update(
+        row.id,
+        {
+          date_of_birth: null,
+          gender: null,
+          headline: null,
+          bio: null,
+          professional_background: null,
+          work_history: null,
+          qualifications: null,
+          certifications: null,
+          address_line1: null,
+          address_line2: null,
+          postal_code: null,
+          photo_key: null,
+          is_available: false,
+        },
+        trx,
+      );
+      await repo.deleteLocation(row.id, trx);
+      return { photoKey: row.photo_key };
+    },
+
     /** `rating_sum += sum, rating_count += count` (plan §6.10). */
     async applyRatingDelta(profileId, delta, trx) {
       const [result] = await repo.applyRatingDelta(profileId, delta, trx);

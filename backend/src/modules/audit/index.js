@@ -1,10 +1,12 @@
+import { createAuditRouter } from './audit.routes.js';
 import { createAuditService } from './audit.service.js';
 
 export { toAuditDto } from './audit.service.js';
 
-/** Public API of the audit module. Its read endpoint arrives with the admin backend (T5.2). */
+/** Public API of the audit module. */
 export function createAuditModule(deps) {
-  return { service: createAuditService(deps) };
+  const service = createAuditService(deps);
+  return { service, createRouter: (guards) => createAuditRouter({ service, guards }) };
 }
 
 /** `{ ip, userAgent }` of a request, for audit entries. */

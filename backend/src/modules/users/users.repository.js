@@ -1,3 +1,5 @@
+import { applyKeyset, toKeysetPage } from '../../core/utils/pagination.js';
+
 /**
  * All SQL for `users` (plan §6.1). `password_hash` is only returned by the `*WithPassword`
  * functions. Every function accepts an optional transaction.
@@ -24,6 +26,10 @@ export function createUsersRepository(db) {
   return {
     findById(id, trx) {
       return q(trx).select(PUBLIC_COLUMNS).where({ id }).first();
+    },
+
+    findByIdForUpdate(id, trx) {
+      return q(trx).select(PUBLIC_COLUMNS).where({ id }).forUpdate().first();
     },
 
     findManyByIds(ids) {
@@ -71,6 +77,15 @@ export function createUsersRepository(db) {
       return q(trx)
         .where({ id })
         .update({ token_version: db.raw('token_version + 1') });
+    },
+
+    /** Admin list: keyset page, newest first. The email filter is a prefix (uses the unique index). */
+    async list({ role, status, email, cursor, limit }) {
+      const query = q().select(PUBLIC_COLUMNS);
+      if (role) query.where({ role });
+      if (status) query.where({ status });
+      if (email) query.where('email', 'like', `${email.replace(/[\\%_]/g, (c) => '\\' + c)}%`);
+      return toKeysetPage(await applyKeyset(query, { cursor, limit }), limit);
     },
 
     touchLastLogin(id, trx) {

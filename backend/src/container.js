@@ -1,5 +1,7 @@
 import { purgeExpiredJob } from './jobs/purgeExpired.js';
+import { createAdminDashboardModule } from './modules/adminDashboard/index.js';
 import { createAdminsModule } from './modules/admins/index.js';
+import { createAdminUsersModule } from './modules/adminUsers/index.js';
 import { createAuditModule } from './modules/audit/index.js';
 import { createAuthModule } from './modules/auth/index.js';
 import { createBookingsModule } from './modules/bookings/index.js';
@@ -9,6 +11,7 @@ import { createFilesModule } from './modules/files/index.js';
 import { createGeoModule } from './modules/geo/index.js';
 import { createNotificationsModule } from './modules/notifications/index.js';
 import { createProviderProfilesModule } from './modules/providerProfiles/index.js';
+import { createReportsModule } from './modules/reports/index.js';
 import { createReviewsModule } from './modules/reviews/index.js';
 import { createSeekerProfilesModule } from './modules/seekerProfiles/index.js';
 import { createUsersModule } from './modules/users/index.js';
@@ -81,6 +84,24 @@ export function createContainer(deps) {
     audit: audit.service,
   });
 
+  const reports = createReportsModule({
+    ...deps,
+    users: users.service,
+    bookings: bookings.service,
+    audit: audit.service,
+  });
+  const adminUsers = createAdminUsersModule({
+    ...deps,
+    users: users.service,
+    tokens: auth.tokens,
+    seekerProfiles: seekerProfiles.service,
+    providerProfiles: providerProfiles.service,
+    files: files.service,
+    audit: audit.service,
+  });
+  // Read-only counts over every module's tables; nothing depends on it.
+  const adminDashboard = createAdminDashboardModule(deps);
+
   // Listens to domain events only; nothing depends on it.
   const notifications = createNotificationsModule(deps);
 
@@ -98,12 +119,18 @@ export function createContainer(deps) {
     bookings,
     careRequests,
     reviews,
+    reports,
+    adminUsers,
+    adminDashboard,
     notifications,
   };
   const routers = [
     auth.createRouter(),
     users.createRouter(guards),
     admins.createRouter(guards),
+    adminUsers.createRouter(guards),
+    adminDashboard.createRouter(guards),
+    audit.createRouter(guards),
     files.createRouter(guards),
     geo.createRouter(guards),
     seekerProfiles.createRouter(guards),
@@ -113,6 +140,7 @@ export function createContainer(deps) {
     bookings.createRouter(guards),
     careRequests.createRouter(guards),
     reviews.createRouter(guards),
+    reports.createRouter(guards),
     notifications.createRouter(guards),
   ];
 

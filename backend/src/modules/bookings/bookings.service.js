@@ -12,7 +12,12 @@ import {
   TRANSITIONS,
 } from './booking.stateMachine.js';
 import { createBookingsRepository } from './bookings.repository.js';
-import { toBookingDto, toBookingEventDto, toProposalDto } from './bookings.serializer.js';
+import {
+  toAdminBookingDto,
+  toBookingDto,
+  toBookingEventDto,
+  toProposalDto,
+} from './bookings.serializer.js';
 
 export const PROPOSAL_TTL_MS = 48 * 60 * 60 * 1000;
 const PARTY_COLUMN = { seeker: 'seeker_id', provider: 'provider_id' };
@@ -409,6 +414,12 @@ export function createBookingsService({ db, users, eventBus }) {
 
     /** For reviews (plan §6.10): the booking row, or null. */
     getRow: (id, trx) => repo.findById(id, trx),
+
+    /** Admin oversight (plan §8.3): minimal fields, no addresses, phones or notes. */
+    async adminList(query) {
+      const page = await repo.listAll(query);
+      return { items: page.items.map(toAdminBookingDto), nextCursor: page.nextCursor };
+    },
 
     purgeProposals: (limit) =>
       repo.purgeExpiredProposals(new Date(Date.now() - 30 * 86_400_000), limit),

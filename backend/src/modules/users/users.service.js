@@ -103,5 +103,8 @@ export function createUsersService({ db, cache }) {
     },
 
     touchLastLogin: (id) => repo.touchLastLogin(id),
+
+    /** Admin user list (plan T5.2): keyset page filtered by role, status and email prefix. */
+    list: (filters) => repo.list(filters),
   };
 }

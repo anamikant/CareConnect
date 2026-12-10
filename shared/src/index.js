@@ -11,3 +11,4 @@ export * from './schemas/booking.js';
 export * from './schemas/request.js';
 export * from './bookingRules.js';
 export * from './schemas/review.js';
+export * from './schemas/report.js';

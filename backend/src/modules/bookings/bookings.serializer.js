@@ -88,3 +88,19 @@ export function toBookingEventDto(row) {
     createdAt: row.created_at,
   };
 }
+
+/** Admin oversight view: who, when, how much and the state; nothing personal (plan §8.3). */
+export function toAdminBookingDto(row) {
+  return {
+    id: row.id,
+    bookingNumber: row.booking_number,
+    status: row.status,
+    paymentStatus: row.payment_status,
+    seekerId: row.seeker_id,
+    providerId: row.provider_id,
+    startDate: dateOnly(row.start_date),
+    endDate: dateOnly(row.end_date),
+    totalAmount: row.total_amount,
+    createdAt: row.created_at,
+  };
+}

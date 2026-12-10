@@ -33,6 +33,13 @@ export function createDiscoveryRepository(db) {
       .whereRaw(IN_BOX, [boxPolygonWkt(boundingBox(center, radiusKm))])
       .where('pp.verification_status', 'approved')
       .where('pp.is_available', 1)
+      // Suspended and deleted providers drop out of search (plan T5.2).
+      .whereExists(
+        db('users')
+          .select(db.raw('1'))
+          .whereRaw('users.id = pp.user_id')
+          .where('users.status', 'active'),
+      )
       .whereRaw(WITHIN_RADIUS, [centerWkt, radiusKm * 1000])
       .whereRaw(WITHIN_TRAVEL, [centerWkt]);
 
@@ -73,6 +80,12 @@ export function createDiscoveryRepository(db) {
         .orderBy('pp.id')
         .limit(limit)
         .offset(offset);
+    },
+
+    /** True when the provider's account is active (suspended or deleted ones are not shown). */
+    async ownerActive(userId) {
+      const row = await db('users').select('status').where({ id: userId }).first();
+      return row?.status === 'active';
     },
 
     /** The search SQL for EXPLAIN tests. */
