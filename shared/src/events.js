@@ -6,6 +6,7 @@
 export const EVENTS = Object.freeze({
   USER_REGISTERED: 'user.registered',
 
+  SEEKER_PROFILE_UPDATED: 'seekerProfile.updated',
   PROVIDER_PROFILE_UPDATED: 'providerProfile.updated',
 
   VERIFICATION_SUBMITTED: 'verification.submitted',

@@ -84,3 +84,97 @@ export const REPORT_STATUSES = freeze(['open', 'reviewing', 'resolved', 'dismiss
 
 /** Default currency (ISO 4217). Money is stored as integer minor units (paise). */
 export const DEFAULT_CURRENCY = 'INR';
+
+/* Profile catalogs (plan §6.4, §6.5). Codes are stored; labels are for display. */
+
+/** seeker_profiles.gender and provider_profiles.gender */
+export const GENDERS = freeze(['female', 'male', 'non_binary', 'prefer_not_to_say']);
+
+/** seeker_profiles.care_level */
+export const CARE_LEVELS = freeze(['light', 'moderate', 'high', 'intensive']);
+
+/** seeker_profiles.assistance_types (JSON list) */
+export const ASSISTANCE_TYPES = freeze([
+  'personal_care',
+  'medication',
+  'mobility',
+  'meals',
+  'housekeeping',
+  'companionship',
+  'transport',
+  'medical_monitoring',
+]);
+
+/** provider_specializations.code */
+export const SPECIALIZATIONS = freeze([
+  'elderly_care',
+  'child_care',
+  'dementia_care',
+  'disability_support',
+  'post_surgery',
+  'palliative_care',
+  'nursing',
+  'physiotherapy',
+  'companionship',
+  'special_needs',
+]);
+
+/** provider_service_types.code */
+export const SERVICE_TYPES = freeze([
+  'hourly',
+  'day_care',
+  'overnight',
+  'live_in',
+  'respite',
+  'visiting',
+]);
+
+/** provider_languages.code (ISO 639-1) */
+export const LANGUAGES = freeze([
+  'en',
+  'hi',
+  'bn',
+  'te',
+  'mr',
+  'ta',
+  'ur',
+  'gu',
+  'kn',
+  'ml',
+  'pa',
+  'or',
+  'as',
+]);
+
+const titleCase = (code) => code.replace(/_/g, ' ').replace(/^\w/, (ch) => ch.toUpperCase());
+
+/** Display labels for every catalog code. */
+export const LABELS = Object.freeze({
+  ...Object.fromEntries(
+    [...GENDERS, ...CARE_LEVELS, ...ASSISTANCE_TYPES, ...SPECIALIZATIONS, ...SERVICE_TYPES].map(
+      (code) => [code, titleCase(code)],
+    ),
+  ),
+  non_binary: 'Non-binary',
+  prefer_not_to_say: 'Prefer not to say',
+  live_in: 'Live-in',
+  day_care: 'Day care',
+  en: 'English',
+  hi: 'Hindi',
+  bn: 'Bengali',
+  te: 'Telugu',
+  mr: 'Marathi',
+  ta: 'Tamil',
+  ur: 'Urdu',
+  gu: 'Gujarati',
+  kn: 'Kannada',
+  ml: 'Malayalam',
+  pa: 'Punjabi',
+  or: 'Odia',
+  as: 'Assamese',
+});
+
+export const labelFor = (code) => LABELS[code] ?? code;
+
+/** Days of the week, 0 = Sunday (provider_availability_slots.day_of_week). */
+export const DAYS_OF_WEEK = freeze(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
