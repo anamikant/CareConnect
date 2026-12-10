@@ -10,3 +10,4 @@ export * from './schemas/discovery.js';
 export * from './schemas/booking.js';
 export * from './schemas/request.js';
 export * from './bookingRules.js';
+export * from './schemas/review.js';

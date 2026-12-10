@@ -10,6 +10,7 @@ export const NAVIGATION = {
     { to: '/seeker/search', label: 'Find care' },
     { to: '/seeker/requests', label: 'Requests' },
     { to: '/seeker/bookings', label: 'Bookings' },
+    { to: '/seeker/reviews', label: 'My reviews' },
     { to: '/seeker/profile', label: 'My profile' },
     { to: '/seeker/verification', label: 'Verification' },
   ],
