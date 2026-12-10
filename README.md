@@ -33,6 +33,15 @@ Open **http://localhost:5173**. The first `docker compose up` takes about 30 sec
 creates the `careconnect` and `careconnect_test` databases and their two users. Wait until
 `docker compose ps` shows `careconnect-mysql` as `healthy` before you run `db:migrate`.
 
+**Ports in use?** The web app needs port 5173, the API 5000 and MySQL 3306. If another program
+already holds 5173, either stop it or run the two halves yourself on another port, telling the API
+which origin to accept:
+
+```bash
+CORS_ORIGINS=http://localhost:5180 APP_URL=http://localhost:5180 npm run dev -w @careconnect/backend
+npm run dev -w @careconnect/frontend -- --port 5180      # in a second terminal
+```
+
 ### Demo accounts
 
 Every demo account uses the password **`CareConnect123`**.
