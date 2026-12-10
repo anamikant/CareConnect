@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'revamp/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_ci_password --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ['1025:1025', '8025:8025']
+    env:
+      # Throwaway CI values only: nothing here is a real secret.
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_NAME: careconnect
+      DB_TEST_NAME: careconnect_test
+      DB_USER: careconnect_app
+      DB_PASSWORD: app_ci_password
+      DB_MIGRATION_USER: careconnect_migrator
+      DB_MIGRATION_PASSWORD: migrator_ci_password
+      JWT_ACCESS_SECRET: ci-access-secret-0123456789abcdef0123456789
+      REGISTRATION_TOKEN_SECRET: ci-registration-secret-0123456789abcdef0123
+      OTP_PEPPER: ci-otp-pepper-0123456789abcdef0123456789abcdef
+      FILE_URL_SECRET: ci-file-url-secret-0123456789abcdef01234567
+      MAILPIT_API_URL: http://127.0.0.1:8025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Create databases and least-privilege users
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot_ci_password <<'SQL'
+          CREATE DATABASE careconnect CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          CREATE DATABASE careconnect_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          CREATE USER 'careconnect_app'@'%' IDENTIFIED BY 'app_ci_password';
+          CREATE USER 'careconnect_migrator'@'%' IDENTIFIED BY 'migrator_ci_password';
+          GRANT SELECT, INSERT, UPDATE, DELETE ON careconnect.* TO 'careconnect_app'@'%';
+          GRANT SELECT, INSERT, UPDATE, DELETE ON careconnect_test.* TO 'careconnect_app'@'%';
+          GRANT ALL PRIVILEGES ON careconnect.* TO 'careconnect_migrator'@'%';
+          GRANT ALL PRIVILEGES ON careconnect_test.* TO 'careconnect_migrator'@'%';
+          FLUSH PRIVILEGES;
+          SQL
+
+      - run: npm ci
+      - name: Lint, cycles and unit/integration tests
+        run: npm run check
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end flow
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            playwright-report
+            test-results
+          retention-days: 7

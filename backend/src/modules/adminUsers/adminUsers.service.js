@@ -86,7 +86,7 @@ export function createAdminUsersService({
           id,
           {
             name: 'Deleted user',
-            email: `deleted-${id}@deleted.invalid`,
+            email: `deleted+${id}@invalid`,
             phone: null,
             password_hash: passwordHash,
             status: 'deleted',

@@ -64,6 +64,15 @@ export function boxPolygonWkt({ minLat, maxLat, minLng, maxLng }) {
   return `POLYGON((${corners.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join(', ')}))`;
 }
 
+/**
+ * `{ lat, lng }` snapped to the 0.01° grid (about 1 km). Provider locations are only ever compared
+ * at this precision, so no response can reveal the exact point (plan §8.4).
+ */
+export function snapToGrid({ lat, lng }) {
+  const snap = (value) => Math.round(value * 100) / 100;
+  return { lat: snap(lat), lng: snap(lng) };
+}
+
 /** Great-circle distance in metres, using the same sphere as MySQL's ST_Distance_Sphere. */
 export function haversineMeters(a, b) {
   assertLatLng(a);

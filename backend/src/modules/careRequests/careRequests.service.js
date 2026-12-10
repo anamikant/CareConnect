@@ -1,6 +1,6 @@
 import { EVENTS } from '@careconnect/shared';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../core/errors/index.js';
-import { haversineMeters } from '../../db/spatial.js';
+import { haversineMeters, snapToGrid } from '../../db/spatial.js';
 import { withTransaction } from '../../db/withTransaction.js';
 import { createCareRequestsRepository } from './careRequests.repository.js';
 import { toCareRequestDto } from './careRequests.serializer.js';
@@ -93,9 +93,11 @@ export function createCareRequestsService(deps) {
       if (!provider.is_available || provider.latitude === null) {
         throw conflict('This carer is not taking bookings right now', 'PROVIDER_UNAVAILABLE');
       }
+      // Same grid-snapped provider point as search, so a seeker moving their own address cannot
+      // probe the exact location through OUT_OF_RANGE (plan §8.4).
       const distanceM = haversineMeters(
         { lat: Number(seeker.latitude), lng: Number(seeker.longitude) },
-        { lat: Number(provider.latitude), lng: Number(provider.longitude) },
+        snapToGrid({ lat: Number(provider.latitude), lng: Number(provider.longitude) }),
       );
       if (distanceM > provider.max_travel_km * 1000) {
         throw conflict('This carer does not travel to your address', 'OUT_OF_RANGE');

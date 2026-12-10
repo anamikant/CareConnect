@@ -52,8 +52,9 @@ describe('discovery backend', () => {
     const second = await search(BENGALURU, { radiusKm: 25 }).expect(200);
     expect(second.body.meta.cached).toBe(false);
     const found = second.body.data.find((p) => p.id === far.profileId);
-    expect(found.distanceKm).toBeGreaterThan(14);
-    expect(found.distanceKm).toBeLessThan(16);
+    // Measured from the grid-snapped point (13.10 N, ~14.45 km) and rounded to whole km.
+    expect(found.distanceKm).toBeGreaterThanOrEqual(14);
+    expect(found.distanceKm).toBeLessThanOrEqual(16);
     // No contact data or exact location in public results (plan D5).
     for (const key of [
       'phone',
@@ -141,6 +142,58 @@ describe('discovery backend', () => {
     const { agent: providerAgent } = await registerUser(ctx, { role: 'provider' });
     await providerAgent.get('/api/v1/providers/search').query(JAIPUR).expect(403);
     await request(ctx.app).get('/api/v1/providers/search').query(JAIPUR).expect(401);
+  });
+
+  describe('location privacy (T6.1 security review)', () => {
+    // Both providers sit in the same 0.01° grid cell (17.425–17.435 N), about 1.1 km apart.
+    // Exactly, NEAR is 4.98 km and FAR is 6.09 km from the centre; their snapped point is 5.56 km.
+    const HYDERABAD = { lat: 17.38, lng: 78.48 };
+    const NEAR = { lat: 17.4251, lng: 78.48 };
+    const FAR = { lat: 17.4349, lng: 78.48 };
+    let near;
+    let far;
+    beforeAll(async () => {
+      // A travel limit of 6 km would exclude FAR if the exact point were used.
+      near = await provider(NEAR, { maxTravelKm: 6 });
+      far = await provider(FAR, { maxTravelKm: 6 });
+    });
+
+    it('rounds fractional radii to whole km, so nearby radii share one result', async () => {
+      const a = await search(HYDERABAD, { radiusKm: 5.4 }).expect(200);
+      expect(a.body.meta.radiusKm).toBe(5);
+      const b = await search(HYDERABAD, { radiusKm: 4.6 }).expect(200);
+      expect(b.body.meta.radiusKm).toBe(5);
+      expect(b.body.meta.cached).toBe(true);
+      const c = await search(HYDERABAD, { radiusKm: 5.5 }).expect(200);
+      expect(c.body.meta.radiusKm).toBe(6);
+      await search(HYDERABAD, { radiusKm: 0.4 }).expect(400);
+    });
+
+    it('returns distances in whole km only', async () => {
+      const res = await search(HYDERABAD, { radiusKm: 10 }).expect(200);
+      const ours = res.body.data.filter((p) => [near.profileId, far.profileId].includes(p.id));
+      expect(ours).toHaveLength(2);
+      for (const item of ours) {
+        expect(Number.isInteger(item.distanceKm)).toBe(true);
+        expect(item.distanceKm).toBe(6);
+      }
+    });
+
+    it('cannot tell apart two providers in the same ~1 km cell at any radius boundary', async () => {
+      for (let radiusKm = 1; radiusKm <= 8; radiusKm += 1) {
+        const res = await search(HYDERABAD, { radiusKm }).expect(200);
+        const byId = new Map(res.body.data.map((p) => [p.id, p]));
+        const a = byId.get(near.profileId);
+        const b = byId.get(far.profileId);
+        // Exact distances would include NEAR but not FAR at 5 and 6 km; snapped, both flip at 6.
+        expect(Boolean(a)).toBe(Boolean(b));
+        expect(Boolean(a)).toBe(radiusKm >= 6);
+        if (a) {
+          expect(a.distanceKm).toBe(b.distanceKm);
+          expect(a.approxLocation).toEqual(b.approxLocation);
+        }
+      }
+    });
   });
 
   it('uses the spatial index (EXPLAIN)', async () => {
