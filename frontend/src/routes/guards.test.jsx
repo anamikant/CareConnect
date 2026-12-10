@@ -1,10 +1,21 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { Outlet } from 'react-router';
-import { adminWith, PROVIDER, renderApp, SEEKER } from '../test/render.jsx';
+import {
+  adminWith,
+  COMPLETE_PROFILES,
+  PROVIDER,
+  renderApp,
+  SEEKER,
+  stubFetch,
+} from '../test/render.jsx';
 import { RequirePermission } from './guards.jsx';
 
 describe('route guards', () => {
+  beforeEach(() => {
+    stubFetch(COMPLETE_PROFILES);
+  });
+
   it('sends a guest to the login page', async () => {
     const { router } = renderApp('/seeker');
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy();

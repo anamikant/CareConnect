@@ -5,8 +5,14 @@ import { PERMISSIONS } from '@careconnect/shared';
  * (plan T5.3). Feature tasks add their entries here.
  */
 export const NAVIGATION = {
-  seeker: [{ to: '/seeker', label: 'Overview', end: true }],
-  provider: [{ to: '/provider', label: 'Overview', end: true }],
+  seeker: [
+    { to: '/seeker', label: 'Overview', end: true },
+    { to: '/seeker/profile', label: 'My profile' },
+  ],
+  provider: [
+    { to: '/provider', label: 'Overview', end: true },
+    { to: '/provider/profile', label: 'My profile' },
+  ],
   admin: [{ to: '/admin', label: 'Overview', end: true }],
 };
 

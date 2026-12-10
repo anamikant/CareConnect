@@ -71,25 +71,31 @@ const coordinatesRule = {
   path: ['latitude'],
 };
 
+/** Optional select: an empty choice means null. */
+const emptyToNull = (value) => (value === '' ? null : value);
+export const genderSchema = z.preprocess(emptyToNull, z.enum(GENDERS).nullable());
+
 export const emergencyContactSchema = z.object({
   name: text(80).min(2, 'Enter the contact name'),
   relation: text(40).min(2, 'Enter the relationship'),
   phone: phoneSchema,
 });
 
-export const seekerProfileSchema = z
-  .object({
-    dateOfBirth: adultDateOfBirthSchema,
-    gender: z.enum(GENDERS).nullable(),
-    occupation: optionalText(80),
-    ...addressFields,
-    careLevel: z.enum(CARE_LEVELS, { error: 'Choose the level of care' }),
-    currentSituation: optionalText(2000),
-    needsDescription: text(2000).min(10, 'Describe the care you need (at least 10 characters)'),
-    assistanceTypes: uniqueList(ASSISTANCE_TYPES, ASSISTANCE_TYPES.length),
-    supportRequirements: z.array(text(120).min(1)).max(10),
-    emergencyContact: emergencyContactSchema,
-  })
+/** Every seeker field, all required (forms pick from this). */
+export const seekerProfileObject = z.object({
+  dateOfBirth: adultDateOfBirthSchema,
+  gender: genderSchema,
+  occupation: optionalText(80),
+  ...addressFields,
+  careLevel: z.enum(CARE_LEVELS, { error: 'Choose the level of care' }),
+  currentSituation: optionalText(2000),
+  needsDescription: text(2000).min(10, 'Describe the care you need (at least 10 characters)'),
+  assistanceTypes: uniqueList(ASSISTANCE_TYPES, ASSISTANCE_TYPES.length),
+  supportRequirements: z.array(text(120).min(1)).max(10),
+  emergencyContact: emergencyContactSchema,
+});
+
+export const seekerProfileSchema = seekerProfileObject
   .partial()
   .refine(bothOrNeither, coordinatesRule);
 
@@ -122,25 +128,27 @@ export const hourlyRateSchema = moneySchema
   .refine((value) => value >= 5_000, 'The hourly rate must be at least ₹50')
   .refine((value) => value <= 5_000_000, 'The hourly rate must be at most ₹50,000');
 
-export const providerProfileSchema = z
-  .object({
-    dateOfBirth: adultDateOfBirthSchema,
-    gender: z.enum(GENDERS).nullable(),
-    headline: text(120).min(5, 'Write a short headline (at least 5 characters)'),
-    bio: text(3000).min(30, 'Tell families about yourself (at least 30 characters)'),
-    professionalBackground: optionalText(3000),
-    experienceYears: z.coerce.number().int().min(0).max(60),
-    workHistory: z.array(workHistoryItemSchema).max(20),
-    qualifications: z.array(qualificationSchema).max(20),
-    certifications: z.array(certificationSchema).max(20),
-    hourlyRate: hourlyRateSchema,
-    isAvailable: z.boolean(),
-    ...addressFields,
-    maxTravelKm: z.coerce.number().int().min(1, 'At least 1 km').max(200, 'At most 200 km'),
-    specializations: uniqueList(SPECIALIZATIONS, SPECIALIZATIONS.length),
-    serviceTypes: uniqueList(SERVICE_TYPES, SERVICE_TYPES.length),
-    languages: uniqueList(LANGUAGES, LANGUAGES.length),
-  })
+/** Every provider field, all required (forms pick from this). */
+export const providerProfileObject = z.object({
+  dateOfBirth: adultDateOfBirthSchema,
+  gender: genderSchema,
+  headline: text(120).min(5, 'Write a short headline (at least 5 characters)'),
+  bio: text(3000).min(30, 'Tell families about yourself (at least 30 characters)'),
+  professionalBackground: optionalText(3000),
+  experienceYears: z.coerce.number().int().min(0).max(60),
+  workHistory: z.array(workHistoryItemSchema).max(20),
+  qualifications: z.array(qualificationSchema).max(20),
+  certifications: z.array(certificationSchema).max(20),
+  hourlyRate: hourlyRateSchema,
+  isAvailable: z.boolean(),
+  ...addressFields,
+  maxTravelKm: z.coerce.number().int().min(1, 'At least 1 km').max(200, 'At most 200 km'),
+  specializations: uniqueList(SPECIALIZATIONS, SPECIALIZATIONS.length),
+  serviceTypes: uniqueList(SERVICE_TYPES, SERVICE_TYPES.length),
+  languages: uniqueList(LANGUAGES, LANGUAGES.length),
+});
+
+export const providerProfileSchema = providerProfileObject
   .partial()
   .refine(bothOrNeither, coordinatesRule);
 

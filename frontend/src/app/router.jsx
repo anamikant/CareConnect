@@ -6,9 +6,25 @@ import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage.jsx';
 import LoginPage from '../features/auth/pages/LoginPage.jsx';
 import RegisterPage from '../features/auth/pages/RegisterPage.jsx';
 import DashboardHome from '../features/dashboard/pages/DashboardHome.jsx';
+import OnboardingPage from '../features/profile/pages/OnboardingPage.jsx';
+import ProfilePage from '../features/profile/pages/ProfilePage.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards.jsx';
+import RequireOnboarded from '../routes/RequireOnboarded.jsx';
+
+/** Seeker and provider areas: onboarding must be finished first (plan T2.2). */
+const memberArea = (role) => ({
+  path: role,
+  element: <RequireRole roles={[role]} />,
+  children: [
+    { path: 'profile', element: <ProfilePage /> },
+    {
+      element: <RequireOnboarded />,
+      children: [{ index: true, element: <DashboardHome /> }],
+    },
+  ],
+});
 
 /** Route table. Exported separately so tests can build a memory router from it. */
 export const routes = [
@@ -34,15 +50,12 @@ export const routes = [
         element: <DashboardLayout />,
         children: [
           {
-            path: 'seeker',
-            element: <RequireRole roles={['seeker']} />,
-            children: [{ index: true, element: <DashboardHome /> }],
+            path: 'onboarding',
+            element: <RequireRole roles={['seeker', 'provider']} />,
+            children: [{ index: true, element: <OnboardingPage /> }],
           },
-          {
-            path: 'provider',
-            element: <RequireRole roles={['provider']} />,
-            children: [{ index: true, element: <DashboardHome /> }],
-          },
+          memberArea('seeker'),
+          memberArea('provider'),
           {
             path: 'admin',
             element: <RequireRole roles={['admin']} />,
