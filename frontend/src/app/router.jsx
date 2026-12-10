@@ -5,11 +5,15 @@ import AcceptInvitePage from '../features/auth/pages/AcceptInvitePage.jsx';
 import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage.jsx';
 import LoginPage from '../features/auth/pages/LoginPage.jsx';
 import RegisterPage from '../features/auth/pages/RegisterPage.jsx';
+import BookingDetailPage from '../features/bookings/pages/BookingDetailPage.jsx';
+import BookingsPage from '../features/bookings/pages/BookingsPage.jsx';
 import DashboardHome from '../features/dashboard/pages/DashboardHome.jsx';
 import ProviderPublicPage from '../features/discovery/pages/ProviderPublicPage.jsx';
 import SearchPage from '../features/discovery/pages/SearchPage.jsx';
+import NotificationsPage from '../features/notifications/pages/NotificationsPage.jsx';
 import OnboardingPage from '../features/profile/pages/OnboardingPage.jsx';
 import ProfilePage from '../features/profile/pages/ProfilePage.jsx';
+import RequestsPage from '../features/requests/pages/RequestsPage.jsx';
 import VerificationPage from '../features/verification/pages/VerificationPage.jsx';
 import VerificationQueuePage from '../features/verification/pages/VerificationQueuePage.jsx';
 import VerificationReviewPage from '../features/verification/pages/VerificationReviewPage.jsx';
@@ -39,6 +43,9 @@ const memberArea = (role) => ({
       children: [
         { index: true, element: <DashboardHome /> },
         { path: 'verification', element: <VerificationPage /> },
+        { path: 'requests', element: <RequestsPage /> },
+        { path: 'bookings', element: <BookingsPage /> },
+        { path: 'bookings/:id', element: <BookingDetailPage /> },
         ...ROLE_PAGES[role],
       ],
     },
@@ -73,6 +80,7 @@ export const routes = [
             element: <RequireRole roles={['seeker', 'provider']} />,
             children: [{ index: true, element: <OnboardingPage /> }],
           },
+          { path: 'notifications', element: <NotificationsPage /> },
           memberArea('seeker'),
           memberArea('provider'),
           {

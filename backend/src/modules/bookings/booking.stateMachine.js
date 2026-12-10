@@ -1,37 +1,38 @@
-import { EVENTS } from '@careconnect/shared';
+import {
+  BOOKING_CHANGEABLE,
+  BOOKING_CONTACT_VISIBLE,
+  BOOKING_PAYMENT_EDITABLE,
+  BOOKING_REQUIREMENTS_EDITABLE,
+  BOOKING_TRANSITIONS,
+  EVENTS,
+} from '@careconnect/shared';
 
 /**
- * Booking state machine (plan §6.9). Creation (→ pending_confirmation) happens only inside the
- * care request accept transaction. Every transition is one conditional UPDATE.
+ * Booking state machine (plan §6.9). Who may move a booking from which status comes from the
+ * shared rules (the UI uses the same table); this file adds the event names and guards. Creation
+ * (→ pending_confirmation) happens only inside the care request accept transaction. Every
+ * transition is one conditional UPDATE.
  */
 export const TRANSITIONS = Object.freeze({
   confirm: {
-    from: ['pending_confirmation'],
-    to: 'confirmed',
-    roles: ['seeker'],
+    ...BOOKING_TRANSITIONS.confirm,
     eventType: 'confirmed',
     event: EVENTS.BOOKING_CONFIRMED,
   },
   start: {
-    from: ['confirmed'],
-    to: 'in_progress',
-    roles: ['provider'],
+    ...BOOKING_TRANSITIONS.start,
     eventType: 'started',
     event: EVENTS.BOOKING_STARTED,
     // Care cannot start before the first day (UTC date).
     requiresStartDateReached: true,
   },
   complete: {
-    from: ['in_progress'],
-    to: 'completed',
-    roles: ['provider'],
+    ...BOOKING_TRANSITIONS.complete,
     eventType: 'completed',
     event: EVENTS.BOOKING_COMPLETED,
   },
   cancel: {
-    from: ['pending_confirmation', 'confirmed'],
-    to: 'cancelled',
-    roles: ['seeker', 'provider'],
+    ...BOOKING_TRANSITIONS.cancel,
     eventType: 'cancelled',
     event: EVENTS.BOOKING_CANCELLED,
     requiresReason: true,
@@ -39,18 +40,10 @@ export const TRANSITIONS = Object.freeze({
 });
 
 export const TERMINAL = Object.freeze(['completed', 'cancelled']);
-/** Statuses in which terms may change through a proposal. */
-export const CHANGEABLE = Object.freeze(['pending_confirmation', 'confirmed']);
-/** Statuses in which the seeker may edit requirements and emergency instructions. */
-export const REQUIREMENTS_EDITABLE = Object.freeze([
-  'pending_confirmation',
-  'confirmed',
-  'in_progress',
-]);
-/** Statuses in which the provider may update the payment status. */
-export const PAYMENT_EDITABLE = Object.freeze(['confirmed', 'in_progress', 'completed']);
-/** Statuses from which contact details and the exact address are shown (plan §7). */
-export const CONTACT_VISIBLE = Object.freeze(['confirmed', 'in_progress', 'completed']);
+export const CHANGEABLE = BOOKING_CHANGEABLE;
+export const REQUIREMENTS_EDITABLE = BOOKING_REQUIREMENTS_EDITABLE;
+export const PAYMENT_EDITABLE = BOOKING_PAYMENT_EDITABLE;
+export const CONTACT_VISIBLE = BOOKING_CONTACT_VISIBLE;
 
 /** Party role of `userId` in `booking`, or null. */
 export function partyRole(booking, userId) {

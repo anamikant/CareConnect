@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router';
+import { useNotificationStream } from '../../features/notifications/hooks/useNotificationStream.js';
 import Navbar from './Navbar.jsx';
 import RoleSidebar from './RoleSidebar.jsx';
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false);
+  useNotificationStream();
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-text">
       <Navbar>

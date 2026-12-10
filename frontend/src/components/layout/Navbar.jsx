@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { Link, NavLink } from 'react-router';
 import { selectAuth } from '../../features/auth/authSlice.js';
 import { useSignOut } from '../../features/auth/hooks/useSignOut.js';
+import NotificationBell from '../../features/notifications/components/NotificationBell.jsx';
 import { homePathFor } from '../../lib/roles.js';
 import { Button, Logo } from '../ui/index.js';
 
@@ -45,6 +46,7 @@ export default function Navbar({ children }) {
               <NavLink to={homePathFor(user)} className={linkClass}>
                 Dashboard
               </NavLink>
+              <NotificationBell />
               <span className="hidden text-sm text-slate-500 md:inline">
                 Hi, {user.name.split(' ')[0]}
               </span>

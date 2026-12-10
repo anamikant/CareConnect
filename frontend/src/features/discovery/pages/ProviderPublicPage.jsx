@@ -1,9 +1,11 @@
 import { DAYS_OF_WEEK, labelFor } from '@careconnect/shared';
-import { Link, useParams } from 'react-router';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { assets } from '../../../assets/assets.js';
-import { Alert, Badge, Card, Spinner } from '../../../components/ui/index.js';
+import { Alert, Badge, Button, Card, Spinner } from '../../../components/ui/index.js';
 import { errorMessage } from '../../../lib/apiError.js';
 import { formatMoney } from '../../../lib/format.js';
+import SendRequestModal from '../../requests/components/SendRequestModal.jsx';
 import { usePublicProviderQuery } from '../api.js';
 import ProviderReviews from '../components/ProviderReviews.jsx';
 import RatingStars from '../components/RatingStars.jsx';
@@ -26,6 +28,8 @@ function Codes({ title, codes }) {
 export default function ProviderPublicPage() {
   const profileId = Number(useParams().profileId);
   const { data: provider, isLoading, error } = usePublicProviderQuery(profileId);
+  const [requesting, setRequesting] = useState(false);
+  const navigate = useNavigate();
 
   if (isLoading) return <Spinner className="m-auto text-blue-900" label="Loading" />;
   if (error) return <Alert tone="error">{errorMessage(error)}</Alert>;
@@ -57,12 +61,7 @@ export default function ProviderPublicPage() {
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <p className="text-xl font-bold text-blue-950">{formatMoney(provider.hourlyRate)}/h</p>
             {provider.isAvailable ? (
-              <Link
-                to={`/seeker/requests/new?provider=${provider.id}`}
-                className="rounded-full bg-blue-900 px-5 py-2.5 font-semibold text-white hover:bg-blue-950"
-              >
-                Send care request
-              </Link>
+              <Button onClick={() => setRequesting(true)}>Send care request</Button>
             ) : (
               <Badge tone="warning">Not taking bookings</Badge>
             )}
@@ -109,6 +108,14 @@ export default function ProviderPublicPage() {
             ))}
           </ul>
         </Card>
+      )}
+      {requesting && (
+        <SendRequestModal
+          open
+          provider={provider}
+          onClose={() => setRequesting(false)}
+          onSent={() => navigate('/seeker/requests', { state: { sent: true } })}
+        />
       )}
       <Card title="Reviews">
         <ProviderReviews profileId={provider.id} />
