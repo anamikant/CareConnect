@@ -47,9 +47,9 @@ export default [
     },
   },
 
-  // Node: root configs, shared, backend.
+  // Node: root configs, shared, backend, end-to-end tests.
   {
-    files: ['*.js', 'shared/**/*.js', 'backend/**/*.js'],
+    files: ['*.js', 'shared/**/*.js', 'backend/**/*.js', 'e2e/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 

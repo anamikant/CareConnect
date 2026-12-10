@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { EVENTS } from '@careconnect/shared';
 import { NotFoundError } from '../../core/errors/index.js';
 import { offsetMeta } from '../../core/utils/pagination.js';
+import { snapToGrid } from '../../db/spatial.js';
 import { createDiscoveryRepository } from './discovery.repository.js';
 
 export const SEARCH_CACHE_TTL_SECONDS = 60;
@@ -16,8 +17,6 @@ const FILTER_KEYS = [
   'availableDay',
 ];
 
-/** Coordinates snap to a 0.01° grid (~1 km) so nearby searches share cache entries (A17). */
-const snap = (value) => Math.round(value * 100) / 100;
 
 /**
  * Provider discovery (plan T3.1): a spatial search that honours both the seeker's radius and each
@@ -39,8 +38,10 @@ export function createDiscoveryService({ db, env, cache, eventBus, files, provid
       FILTER_KEYS.filter((key) => query[key] !== undefined).map((key) => [key, query[key]]),
     );
     return {
-      center: { lat: snap(query.lat), lng: snap(query.lng) },
-      radiusKm: Math.min(query.radiusKm, maxRadiusKm),
+      // The center snaps to the 0.01° grid so nearby searches share cache entries (A17); the
+      // radius is whole km so it cannot be used to measure a provider's distance (plan §8.4).
+      center: snapToGrid(query),
+      radiusKm: Math.max(1, Math.round(Math.min(query.radiusKm, maxRadiusKm))),
       filters,
       page: query.page,
       limit: query.limit,
@@ -75,7 +76,8 @@ export function createDiscoveryService({ db, env, cache, eventBus, files, provid
           total: rows.length ? Number(rows[0].total) : 0,
           items: views.map((view, index) => ({
             ...view,
-            distanceKm: Math.round(Number(rows[index].distance_m) / 100) / 10,
+            // Whole km from the grid-snapped provider point; never finer (plan §8.4).
+            distanceKm: Math.round(Number(rows[index].distance_m) / 1000),
             approxLocation: {
               lat: Number(rows[index].approx_lat),
               lng: Number(rows[index].approx_lng),

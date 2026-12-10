@@ -27,3 +27,8 @@ Thumbs.db
 # Test coverage and local uploads
 coverage/
 backend/storage/
+backend/storage-e2e/
+e2e/test-results/
+e2e/playwright-report/
+playwright-report/
+test-results/

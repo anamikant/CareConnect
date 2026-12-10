@@ -6,16 +6,24 @@ import { boundingBox, boxPolygonWkt, pointWkt } from '../../db/spatial.js';
  * provider child tables. Everything is parameterized.
  */
 
+/**
+ * Location privacy (plan §8.4, T6.1 security review): every distance below is measured from the
+ * provider's point snapped to the 0.01° grid (about 1 km), the same point the map shows, so the
+ * radius filter, travel limit and distance reveal nothing finer. The bounding box still filters
+ * the exact column so the spatial index stays in use; it is widened by GRID_SLACK_KM, so snapping
+ * can never move a match outside it. Each statement is a complete constant (no string-built SQL).
+ */
+export const GRID_SLACK_KM = 1;
 const IN_BOX = "MBRContains(ST_GeomFromText(?, 4326, 'axis-order=long-lat'), pl.location)";
 const DISTANCE_M =
-  "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) AS distance_m";
+  "ST_Distance_Sphere(ST_GeomFromText(CONCAT('POINT(', ROUND(ST_Longitude(pl.location), 2), ' ', ROUND(ST_Latitude(pl.location), 2), ')'), 4326, 'axis-order=long-lat'), ST_GeomFromText(?, 4326, 'axis-order=long-lat')) AS distance_m";
 // Results carry an approximate location (about 1 km) for the map, never the exact point.
 const APPROX_LOCATION =
   'ROUND(ST_Latitude(pl.location), 2) AS approx_lat, ROUND(ST_Longitude(pl.location), 2) AS approx_lng';
 const WITHIN_RADIUS =
-  "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) <= ?";
+  "ST_Distance_Sphere(ST_GeomFromText(CONCAT('POINT(', ROUND(ST_Longitude(pl.location), 2), ' ', ROUND(ST_Latitude(pl.location), 2), ')'), 4326, 'axis-order=long-lat'), ST_GeomFromText(?, 4326, 'axis-order=long-lat')) <= ?";
 const WITHIN_TRAVEL =
-  "ST_Distance_Sphere(pl.location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) <= pp.max_travel_km * 1000";
+  "ST_Distance_Sphere(ST_GeomFromText(CONCAT('POINT(', ROUND(ST_Longitude(pl.location), 2), ' ', ROUND(ST_Latitude(pl.location), 2), ')'), 4326, 'axis-order=long-lat'), ST_GeomFromText(?, 4326, 'axis-order=long-lat')) <= pp.max_travel_km * 1000";
 const CHILD_FILTERS = {
   specialization: 'provider_specializations',
   serviceType: 'provider_service_types',
@@ -30,7 +38,7 @@ export function createDiscoveryRepository(db) {
     const query = db
       .from(db.raw('provider_locations AS pl FORCE INDEX (provider_locations_location_sidx)'))
       .joinRaw('STRAIGHT_JOIN provider_profiles AS pp ON pp.id = pl.provider_profile_id')
-      .whereRaw(IN_BOX, [boxPolygonWkt(boundingBox(center, radiusKm))])
+      .whereRaw(IN_BOX, [boxPolygonWkt(boundingBox(center, radiusKm + GRID_SLACK_KM))])
       .where('pp.verification_status', 'approved')
       .where('pp.is_available', 1)
       // Suspended and deleted providers drop out of search (plan T5.2).

@@ -7,7 +7,9 @@ export const providerSearchQuerySchema = z
   .object({
     lat: latitudeSchema,
     lng: longitudeSchema,
-    radiusKm: z.coerce.number().min(1).max(500).default(10),
+    // Whole kilometres only: a fractional radius would let a caller binary-search a provider's
+    // distance (plan §8.4). Fractions are rounded, not rejected, so old shared links still work.
+    radiusKm: z.coerce.number().min(1).max(500).default(10).transform(Math.round),
     specialization: z.enum(SPECIALIZATIONS).optional(),
     serviceType: z.enum(SERVICE_TYPES).optional(),
     language: z.enum(LANGUAGES).optional(),

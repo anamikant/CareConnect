@@ -5,7 +5,10 @@ export default function StarInput({ value, onChange, error }) {
       <legend className="text-sm font-medium text-slate-700">Your rating</legend>
       <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((star) => (
-          <label key={star} className="cursor-pointer text-3xl leading-none">
+          <label
+            key={star}
+            className="cursor-pointer rounded text-3xl leading-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue-900"
+          >
             <input
               type="radio"
               name="rating"
