@@ -2,6 +2,7 @@ import { purgeExpiredJob } from './jobs/purgeExpired.js';
 import { createAdminsModule } from './modules/admins/index.js';
 import { createAuditModule } from './modules/audit/index.js';
 import { createAuthModule } from './modules/auth/index.js';
+import { createDiscoveryModule } from './modules/discovery/index.js';
 import { createFilesModule } from './modules/files/index.js';
 import { createGeoModule } from './modules/geo/index.js';
 import { createProviderProfilesModule } from './modules/providerProfiles/index.js';
@@ -54,6 +55,12 @@ export function createContainer(deps) {
     providerProfiles: providerProfiles.service,
   });
 
+  const discovery = createDiscoveryModule({
+    ...deps,
+    files: files.service,
+    providerProfiles: providerProfiles.service,
+  });
+
   const modules = {
     users,
     audit,
@@ -64,6 +71,7 @@ export function createContainer(deps) {
     seekerProfiles,
     providerProfiles,
     verification,
+    discovery,
   };
   const routers = [
     auth.createRouter(),
@@ -74,6 +82,7 @@ export function createContainer(deps) {
     seekerProfiles.createRouter(guards),
     providerProfiles.createRouter(guards),
     verification.createRouter(guards),
+    discovery.createRouter(guards),
   ];
 
   const purgeSteps = [...auth.purgeSteps];
