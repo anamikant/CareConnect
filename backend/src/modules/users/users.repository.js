@@ -26,6 +26,10 @@ export function createUsersRepository(db) {
       return q(trx).select(PUBLIC_COLUMNS).where({ id }).first();
     },
 
+    findManyByIds(ids) {
+      return ids.length ? q().select(PUBLIC_COLUMNS).whereIn('id', ids) : Promise.resolve([]);
+    },
+
     findByEmail(email, trx) {
       return q(trx).select(PUBLIC_COLUMNS).where({ email }).first();
     },

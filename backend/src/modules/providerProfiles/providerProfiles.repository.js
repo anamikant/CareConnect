@@ -44,6 +44,15 @@ export function createProviderProfilesRepository(db) {
       return row.id;
     },
 
+    /** Approved verifications past their expiry become `expired` (batch of `limit`). */
+    expireVerifications(limit, now) {
+      return q()
+        .where('verification_status', 'approved')
+        .where('verification_expires_at', '<=', now)
+        .limit(limit)
+        .update({ verification_status: 'expired' });
+    },
+
     update(id, columns, trx) {
       return q(trx).where({ id }).update(columns);
     },

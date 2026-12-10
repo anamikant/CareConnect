@@ -7,6 +7,7 @@ import { createGeoModule } from './modules/geo/index.js';
 import { createProviderProfilesModule } from './modules/providerProfiles/index.js';
 import { createSeekerProfilesModule } from './modules/seekerProfiles/index.js';
 import { createUsersModule } from './modules/users/index.js';
+import { createVerificationModule } from './modules/verification/index.js';
 
 /**
  * Composition root: builds every module from the app deps in dependency order (plan §5.3),
@@ -44,6 +45,15 @@ export function createContainer(deps) {
     providerProfiles.service.setPhoto(userId, key),
   );
 
+  const verification = createVerificationModule({
+    ...deps,
+    users: users.service,
+    files: files.service,
+    audit: audit.service,
+    seekerProfiles: seekerProfiles.service,
+    providerProfiles: providerProfiles.service,
+  });
+
   const modules = {
     users,
     audit,
@@ -53,6 +63,7 @@ export function createContainer(deps) {
     geo,
     seekerProfiles,
     providerProfiles,
+    verification,
   };
   const routers = [
     auth.createRouter(),
@@ -62,11 +73,14 @@ export function createContainer(deps) {
     geo.createRouter(guards),
     seekerProfiles.createRouter(guards),
     providerProfiles.createRouter(guards),
+    verification.createRouter(guards),
   ];
 
   const purgeSteps = [...auth.purgeSteps];
-  if (deps.scheduler && !deps.scheduler.jobNames().includes('purgeExpired')) {
-    deps.scheduler.register(purgeExpiredJob(purgeSteps));
+  const jobs = [purgeExpiredJob(purgeSteps), verification.retentionJob];
+  for (const job of jobs) {
+    if (deps.scheduler && !deps.scheduler.jobNames().includes(job.name))
+      deps.scheduler.register(job);
   }
 
   return {
